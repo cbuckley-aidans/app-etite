@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Stories: Checking for Understanding</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%231b1f45"/><path d="M15 31 L27 43 L49 19" fill="none" stroke="%23ea008a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="12" y="52" width="40" height="5" rx="2.5" fill="%23fff" opacity=".25"/><rect x="12" y="52" width="26" height="5" rx="2.5" fill="%23fff"/></svg>'>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --navy: #1b1f45;
+        --pink: #ea008a;
+        --pinklt: #fde6f3;
+        --mid-grey: #9a9a9a;
+        --light-grey: #e8e8e8;
+        --blank: #f0f3f6;
+        --tint: #e9ecf5;
+        --cond: 'Barlow Condensed', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --ease: cubic-bezier(.2,.8,.2,1);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #eaeaea; color: var(--navy);
+        display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-user-select: none; user-select: none; }
+    .stage { width: 1280px; height: 720px; background: #fff; border-top: 6px solid var(--navy); position: relative; padding: 36px 64px 0; flex-shrink: 0; overflow: hidden; transform-origin: center; }
+    .top { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4px solid var(--navy); padding-bottom: 12px; }
+    .sheet-title { font-family: var(--cond); font-size: 44px; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; margin: 0; line-height: 1; }
+    .sheet-title span { color: var(--pink); }
+    .counter { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; color: var(--mid-grey); text-transform: uppercase; }
+    .counter b { color: var(--navy); }
+    .content { position: absolute; left: 64px; right: 64px; top: 124px; bottom: 108px; }
+    .caption { position: absolute; left: 64px; right: 64px; bottom: 28px; min-height: 60px; display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 500; line-height: 1.32; }
+    .caption::before { content: ''; width: 10px; height: 10px; background: var(--pink); flex-shrink: 0; }
+    .caption .txt { flex: 1; }
+    .caption b { color: var(--pink); font-weight: 800; }
+    .caption b.no { color: var(--navy); }
+    .caption .in { animation: capIn .45s var(--ease); display: block; }
+    @keyframes capIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .progress { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--pink); width: 0; transition: width .6s var(--ease); }
+
+    .next { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: var(--pink); color: #fff;
+        border: none; border-radius: 8px; padding: 12px 30px; cursor: pointer; flex-shrink: 0; }
+    .next[hidden] { display: none; }
+    .next:disabled { background: #c3c6d0; cursor: default; }
+    button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+    .next:focus-visible { outline-color: var(--navy); }
+    .pop-in { animation: capIn .45s var(--ease); }
+    @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+    /* buckles */
+    .hright { display: flex; align-items: flex-end; gap: 28px; }
+    .bcount { display: flex; align-items: center; gap: 10px; }
+    .counter-icon { width: 34px; height: 34px; display: block; }
+    .bcount .num { font-family: var(--cond); font-size: 34px; font-weight: 900; line-height: 1; }
+    .bcount .lbl { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); }
+    .award { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.8); opacity: 0; pointer-events: none; z-index: 40;
+        background: #fff; border: 3px solid var(--pink); border-radius: 12px; padding: 24px 40px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+        box-shadow: 0 20px 50px rgba(27,31,69,.25); transition: opacity .3s, transform .35s var(--ease); }
+    .award.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .award.hide { opacity: 0; transform: translate(-50%, -60%) scale(.95); }
+    .award-img { width: 140px; height: auto; }
+    .award-text { font-family: var(--cond); font-size: 40px; font-weight: 900; color: var(--pink); text-transform: uppercase; letter-spacing: .04em; }
+    .confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 39; }
+
+    /* question frame */
+    .q { display: flex; flex-direction: column; height: 100%; }
+    .qhead { display: flex; align-items: center; gap: 18px; }
+    .qtitle { font-size: 40px; font-weight: 800; line-height: 1.15; }
+    .tchip { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--pink); border: 3px solid var(--pink); border-radius: 6px; padding: 3px 12px 2px; }
+    .sctag { margin-left: auto; font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--navy); box-shadow: inset 0 0 0 3px var(--navy); border-radius: 6px; padding: 6px 12px 5px; line-height: 1; }
+    .prompt { font-size: 28px; font-weight: 600; margin-top: 6px; line-height: 1.3; }
+    .body { flex: 1; min-height: 0; margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 30px; }
+    .body.stack { flex-direction: column; align-items: stretch; gap: 26px; }
+    .center { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
+    .dlbl { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); }
+    svg { overflow: visible; display: block; }
+    .spd { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; fill: var(--mid-grey); }
+    .fig line, .fig polyline { stroke: var(--navy); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .fig circle { fill: var(--navy); }
+
+    /* user story text */
+    .fx { color: var(--mid-grey); font-weight: 600; }
+    .sl { padding: 1px .26em 2px; border-radius: 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color .4s, color .4s, padding .4s; }
+    .sl.who { background: var(--navy); color: #fff; }
+    .sl.what { background: var(--pink); color: #fff; }
+    .sl.why { background: var(--pinklt); color: var(--navy); }
+    .sl.blank { display: inline-block; min-width: 240px; background: none; box-shadow: inset 0 0 0 3px var(--pink); border-radius: 8px; line-height: 1.25; }
+    .sl.blank::before { content: '\200b'; }
+    .typing::after { content: ''; display: inline-block; width: 3px; height: .9em; margin-left: 3px; vertical-align: -0.1em; background: currentColor; animation: blink .8s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .scard { display: flex; align-items: center; gap: 26px; border-left: 8px solid var(--pink); padding: 6px 0 6px 24px; }
+    .scard .av { flex-shrink: 0; display: block; }
+    .stxt { font-size: 33px; font-weight: 700; line-height: 1.62; }
+    .sl.what.split { background: transparent; color: var(--mid-grey); padding: 0; counter-reset: ft; }
+    .ft { transition: background-color .35s, color .35s; border-radius: 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    .split .ft { background: var(--pink); color: #fff; padding: 1px .26em 2px; }
+    .split .ft::before { counter-increment: ft; content: counter(ft); display: inline-flex; align-items: center; justify-content: center; width: 1.05em; height: 1.05em; margin-right: .28em;
+        border-radius: 50%; background: #fff; color: var(--pink); font-family: var(--cond); font-size: .66em; font-weight: 900; vertical-align: .14em; }
+
+    /* multiple choice */
+    .opts { display: grid; gap: 10px; }
+    .col .opt { font-size: 23px; padding: 9px 18px; }
+    .col.big .opts { gap: 14px; }
+    .col.big .opt { font-size: 26px; min-height: 66px; padding: 10px 20px; }
+    .opts.g2 { grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; }
+    .opts.g4 { grid-template-columns: repeat(4, 1fr); gap: 18px; width: 100%; }
+    .opt { display: flex; align-items: center; gap: 16px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; padding: 12px 20px;
+        font-family: inherit; font-size: 25px; font-weight: 600; color: var(--navy); text-align: left; line-height: 1.25; cursor: pointer;
+        transition: background-color .2s, border-color .2s, color .2s, opacity .2s; }
+    .opts.g2 .opt { min-height: 104px; font-size: 30px; font-weight: 700; padding: 16px 24px; }
+    .opts.g2.mid .opt { min-height: 82px; font-size: 25px; font-weight: 700; padding: 12px 20px; }
+    .opts.g4 .opt { min-height: 92px; font-size: 28px; font-weight: 700; padding: 12px 18px; }
+    .opt .l { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 24px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; transition: background-color .2s, color .2s; }
+    .opt:hover:not(:disabled) { background: #f6f7fb; }
+    .opt.sel { background: var(--tint); }
+    .opt.sel .l { background: var(--pink); }
+    .opt.right, .opt.right:hover { background: var(--pink); border-color: var(--pink); color: #fff; opacity: 1; }
+    .opt.right .l { background: #fff; color: var(--pink); }
+    .opt.wrong { border-style: dashed; opacity: .5; animation: shake .4s; cursor: default; }
+    .opt:disabled { cursor: default; }
+    .col { display: flex; flex-direction: column; }
+
+    /* scenes */
+    .scene { position: relative; border: 3px solid var(--navy); border-radius: 8px; overflow: hidden; flex-shrink: 0; background: #fff; }
+    .scene > svg { overflow: hidden; }
+    .rain line { animation: rain 1.2s linear infinite; transform-box: fill-box; }
+    @keyframes rain { 0% { transform: translateY(-10px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(28px); opacity: 0; } }
+
+    /* designs scene */
+    .dsc { display: flex; width: 730px; height: 380px; }
+    .dleft { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 20px 4px 22px 24px; }
+    .dleft .stxt { font-size: 26px; line-height: 1.62; }
+    .dname { font-size: 34px; font-weight: 800; line-height: 1.1; margin-top: 4px; }
+    .ddots { display: flex; gap: 8px; margin-top: 12px; }
+    .ddots i { width: 34px; height: 8px; border-radius: 4px; background: #d7dae2; transition: background-color .3s; }
+    .ddots i.on { background: var(--pink); }
+    .dsc svg text { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+
+    /* drag tiles */
+    .tile { font-family: inherit; font-size: 24px; font-weight: 700; color: var(--navy); background: #fff; border: 3px solid var(--navy); border-radius: 8px; padding: 6px 16px; line-height: 1.25;
+        cursor: grab; touch-action: none; position: relative; z-index: 2; transition: transform .3s var(--ease), box-shadow .2s, border-color .2s, opacity .3s; box-shadow: 0 4px 0 #c3c6d0; white-space: nowrap; text-align: center; }
+    .tile.sel { border-color: var(--pink); box-shadow: 0 0 0 4px rgba(234,0,138,.22); }
+    .tile.drag { transition: none; cursor: grabbing; z-index: 30; box-shadow: 0 14px 30px rgba(27,31,69,.25); border-color: var(--pink); }
+    .tile.right { background: var(--pink); color: #fff; border-color: var(--pink); box-shadow: none; cursor: default; }
+    .tile.wrong { border-style: dashed; background: var(--tint); box-shadow: none; animation: shake .4s; }
+
+    /* sort */
+    .sort { display: grid; grid-template-columns: 1fr 400px 1fr; gap: 18px; width: 100%; height: 100%; }
+    .sort.deckmode { grid-template-columns: 1fr 300px 1fr; }
+    .sort > * { min-width: 0; }
+    .bin { border: 3px solid var(--navy); border-radius: 8px; display: flex; flex-direction: column; overflow: visible; transition: box-shadow .2s; min-height: 0; }
+    .bin.pk { border-color: var(--pink); }
+    .bin h3 { margin: 0; padding: 8px 16px 7px; font-family: var(--cond); font-size: 28px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--navy); }
+    .bin.pk h3 { background: var(--pink); }
+    .bin .sub { font-size: 18px; font-weight: 600; color: var(--mid-grey); padding: 8px 16px 0; }
+    .bin .area { flex: 1; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; justify-content: center; border-radius: 0 0 6px 6px; transition: background-color .2s; }
+    .bin.hover .area, .bin.armed:hover .area { background: rgba(234,0,138,.06); }
+    .bin.armed { box-shadow: 0 0 0 4px rgba(234,0,138,.15); cursor: pointer; }
+    .pool { background: var(--blank); border-radius: 8px; padding: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-content: center; justify-content: center; transition: background-color .2s; }
+    .pool.hover { background: #e3e7ee; }
+    .sort:not(.deckmode) .tile { font-size: 23px; padding: 6px 14px; }
+
+    /* card deck */
+    .deckw { background: var(--blank); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; transition: background-color .2s; }
+    .deckw.hover { background: #e3e7ee; }
+    .deck { position: relative; flex: 1; }
+    .deck .tile.card { position: absolute; left: 0; right: 0; top: 18px; min-height: 236px; display: flex; align-items: center; justify-content: center;
+        white-space: normal; font-size: 24px; line-height: 1.32; padding: 18px 20px; box-shadow: 0 5px 0 #c3c6d0; }
+    .deck .tile.card:not(:last-child) { pointer-events: none; color: transparent; }
+    .deck .tile.card:nth-last-child(2) { transform: translateY(12px) scale(.95); }
+    .deck .tile.card:nth-last-child(3) { transform: translateY(24px) scale(.9); }
+    .deck .tile.card:nth-last-child(n+4) { opacity: 0; }
+    .deck .tile.card.drag { transition: none; }
+    .dcount { text-align: center; }
+    .bin .tile.card { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; font-size: 15.5px; font-weight: 600; line-height: 1.25; padding: 3px 10px; box-shadow: 0 2px 0 #c3c6d0; }
+    .bin .tile.card.right { box-shadow: none; }
+    .bin .tile.card.wrong { box-shadow: none; }
+    .deckmode .bin .area { gap: 5px; padding: 8px 12px; }
+    .deckmode .bin .sub { padding-top: 6px; }
+
+    /* tap phrases */
+    .tapw { font-size: 38px; font-weight: 700; line-height: 1.95; max-width: 1060px; margin: 0 auto; }
+    .tk { display: inline-block; margin-right: .27em; white-space: nowrap; vertical-align: top; transition: max-width .55s var(--ease), opacity .45s, margin .55s var(--ease); }
+    .tk.fx { color: var(--mid-grey); }
+    .tk.np { margin-left: -.27em; }
+    .tp { position: relative; padding: 0 .2em; border-radius: 8px; cursor: pointer; background: none; border: none; font: inherit; color: var(--navy);
+        box-shadow: inset 0 -4px 0 #c9ccd6; transition: background-color .2s, color .2s, box-shadow .2s, max-width .55s var(--ease), opacity .45s, margin .55s var(--ease), padding .55s var(--ease); line-height: 1.3; }
+    .tp:hover:not(:disabled) { background: var(--blank); }
+    .tp.sel { background: var(--navy); color: #fff; box-shadow: none; }
+    .tp.wrong { animation: shake .4s; box-shadow: inset 0 0 0 3px var(--navy); background: none; color: var(--navy); border-radius: 8px; }
+    .tp.right { background: var(--navy); color: #fff; box-shadow: none; }
+    .tp:disabled { cursor: default; }
+    .tp::after { content: ''; position: absolute; left: 0; top: 52%; height: 5px; width: 0; background: var(--pink); border-radius: 3px; transition: width .45s var(--ease); }
+    .tp.strike::after { width: 100%; }
+    .tp.gone { opacity: 0; margin-right: 0; padding: 0; }
+    .tp.goal { background: var(--pink); color: #fff; box-shadow: none; }
+    .tp.whyc { background: var(--pinklt); color: var(--navy); box-shadow: none; }
+
+    /* build a story */
+    .bld { display: flex; flex-direction: column; align-items: center; gap: 28px; width: 100%; }
+    .bstory { font-size: 34px; font-weight: 700; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+    .bline { display: flex; align-items: center; gap: 14px; }
+    .bline .np { margin-left: -12px; }
+    .wslot { height: 56px; border: 3px dashed var(--navy); border-radius: 8px; display: flex; align-items: center; justify-content: center; transition: border-color .2s, background-color .2s; }
+    .wslot.what, .wslot.why { border-color: var(--pink); }
+    .wslot.who { width: 230px; } .wslot.what { width: 470px; } .wslot.why { width: 470px; }
+    .wslot.hover, .wslot.armed:hover { background: rgba(234,0,138,.06); border-style: solid; }
+    .wslot.armed { cursor: pointer; }
+    .wslot.filled { border-color: transparent; background: none; width: auto; min-width: 0; }
+    .wslot .tile { box-shadow: none; font-size: 22px; padding: 6px 14px; }
+    .bpool { width: 100%; min-height: 126px; align-content: center; }
+    .bpool .tile { font-size: 22px; padding: 6px 14px; }
+
+    /* order */
+    .ordw { display: flex; gap: 22px; align-items: stretch; }
+    .ospine { width: 120px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 0; }
+    .ospine .dlbl { color: var(--navy); }
+    .ospine .dlbl.pk { color: var(--pink); }
+    .ospine .bar { flex: 1; width: 8px; margin: 8px 0; border-radius: 4px; background: linear-gradient(var(--light-grey), var(--pink)); position: relative; }
+    .ospine .bar::after { content: ''; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); border: 12px solid transparent; border-top: 14px solid var(--pink); border-bottom: 0; }
+    .olist { display: flex; flex-direction: column; gap: 12px; width: 940px; }
+    .orow { display: flex; align-items: center; gap: 16px; min-height: 70px; padding: 10px 18px; border: 3px solid var(--navy); border-radius: 8px; background: #fff;
+        font-size: 25px; font-weight: 700; line-height: 1.25; cursor: grab; touch-action: none; position: relative; box-shadow: 0 4px 0 #c3c6d0;
+        transition: transform .25s var(--ease), box-shadow .2s, border-color .2s, background-color .3s, color .3s; }
+    .olist.notr .orow { transition: none; }
+    .orow.drag { transition: none; z-index: 5; cursor: grabbing; border-color: var(--pink); box-shadow: 0 14px 30px rgba(27,31,69,.25); }
+    .orow .grip { flex-shrink: 0; width: 22px; height: 30px; }
+    .orow .grip circle { fill: #b5b9c6; }
+    .orow .otx { flex: 1; }
+    .orow .otag { font-family: var(--cond); font-size: 19px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; border: 3px solid #fff; color: #fff; border-radius: 6px; padding: 3px 10px 2px; opacity: 0; transform: translateX(10px); transition: opacity .4s, transform .4s var(--ease); }
+    .orow.right { background: var(--pink); border-color: var(--pink); color: #fff; box-shadow: none; cursor: default; }
+    .orow.right .grip circle { fill: rgba(255,255,255,.6); }
+    .orow.right .otag.on { opacity: 1; transform: none; }
+    .orow.wrong { border-style: dashed; animation: shake .4s; }
+
+    /* end */
+    .scorecard { border: 3px solid var(--pink); border-radius: 8px; padding: 22px 60px 26px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .scorecard .big { font-family: var(--cond); font-size: 96px; font-weight: 900; color: var(--pink); line-height: 1; margin-top: 8px; }
+    .scorecard .dlbl { margin-top: 8px; }
+    .scorecard .sub { margin-top: 22px; }
+    .done-buckle { width: 90px; height: 90px; }
+    .dots { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+    .dots span { width: 34px; height: 34px; border-radius: 6px; border: 3px solid var(--navy); font-family: var(--cond); font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .dots span.y { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .again { margin-top: 22px; font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        background: #fff; color: var(--navy); border: 3px solid var(--navy); border-radius: 8px; padding: 8px 22px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+    <div class="top">
+        <h1 class="sheet-title">Checking <span>user stories</span></h1>
+        <div class="hright">
+            <div class="counter" id="counter"></div>
+            <div class="bcount" title="Buckles earned">
+                <img src="buckle.svg" alt="" class="counter-icon" onerror="this.style.visibility='hidden'">
+                <div class="num" id="buckleCount">0</div>
+                <div class="lbl">Buckles</div>
+            </div>
+        </div>
+    </div>
+    <div class="content" id="content"></div>
+    <div class="caption"><div class="txt" id="cap"></div><button class="next" id="next" hidden>Check</button></div>
+    <div class="progress" id="progress"></div>
+</div>
+
+<div class="award" id="award" role="status" aria-live="polite">
+    <img src="penguin-with-buckle.svg" alt="" class="award-img" onerror="this.style.display='none'">
+    <div class="award-text" id="awardText">+1 Buckle!</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const content = $('#content'), cap = $('#cap'), btn = $('#next'), counter = $('#counter'), progress = $('#progress');
+const PK = '#ea008a', NV = '#1b1f45', GR = '#c9ccd6', LT = '#f0f3f6', PL = '#fde6f3';
+let scaleK = 1;
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+function say(html) { cap.innerHTML = `<span class="in">${html}</span>`; }
+
+/* ---------- animation helpers ---------- */
+let runId = 0;
+const easeOut = t => 1 - (1 - t) * (1 - t), easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function play(dur, step, guard) {
+    const id = runId, ok = guard || (() => id === runId);
+    return new Promise(res => {
+        const st = performance.now();
+        const f = n => { if (!ok()) return; const t = Math.min(1, (n - st) / dur); step(t); if (t < 1) requestAnimationFrame(f); else res(); };
+        requestAnimationFrame(f);
+    });
+}
+function wait(ms) { const id = runId; return new Promise(r => setTimeout(() => { if (id === runId) r(); }, ms)); }
+function typeText(node, text, sp = 38) {
+    node.classList.add('typing'); node.textContent = '\u200b';
+    return play(text.length * sp, k => { node.textContent = text.slice(0, Math.max(1, Math.ceil(k * text.length))); }).then(() => wait(250)).then(() => node.classList.remove('typing'));
+}
+
+/* ---------- drawing helpers ---------- */
+function avatar(size, bg, fg) {
+    return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="29" fill="${bg}"/><circle cx="29" cy="23" r="10" fill="${fg}"/><path d="M11 50c3-10 10-15 18-15s15 5 18 15" fill="${fg}"/></svg>`;
+}
+/* p.why: string = filled, '' = blank slot, null = missing entirely */
+function storyHTML(p) {
+    let s = `<span class="fx">${p.as || 'As a'}</span> <span class="sl who">${p.who}</span><span class="fx">,</span> <span class="fx">I want</span> <span class="sl what">${p.what}</span>`;
+    if (p.why === null) s += `<span class="addw"></span><span class="fx">.</span>`;
+    else if (p.why === '') s += ` <span class="fx">so that</span> <span class="sl why blank"></span><span class="fx">.</span>`;
+    else s += ` <span class="fx">so that</span> <span class="sl why">${p.why}</span><span class="fx">.</span>`;
+    return s;
+}
+function storyCard(p, av = [NV, '#fff']) { return el('div', 'scard', `${avatar(78, av[0], av[1])}<div class="stxt">${storyHTML(p)}</div>`); }
+
+function busScene() {
+    return `<svg viewBox="0 0 250 330" width="250" height="330">
+        <line x1="0" x2="250" y1="302" y2="302" stroke="${GR}" stroke-width="4"/>
+        <line x1="56" y1="120" x2="56" y2="300" stroke="${NV}" stroke-width="6" stroke-linecap="round"/>
+        <rect x="24" y="74" width="64" height="50" rx="7" fill="${NV}"/>
+        <text x="56" y="107" text-anchor="middle" fill="#fff" style="font-family:var(--cond);font-size:24px;font-weight:900;letter-spacing:.06em">BUS</text>
+        <g class="fig" transform="translate(156 300)">
+            <polyline points="-15,0 0,-60 15,0"/><line x1="0" y1="-60" x2="0" y2="-104"/>
+            <polyline points="0,-100 -15,-76 -2,-68"/><polyline points="0,-100 13,-76 15,-52"/><circle cx="0" cy="-122" r="15"/>
+        </g>
+        <rect x="144" y="222" width="13" height="20" rx="3" fill="${PK}" transform="rotate(-12 150 232)"/>
+        <circle cx="160" cy="157" r="5" fill="#fff" stroke="${NV}" stroke-width="3"/>
+        <circle cx="170" cy="142" r="7.5" fill="#fff" stroke="${NV}" stroke-width="3"/>
+        <rect x="104" y="34" width="134" height="88" rx="22" fill="#fff" stroke="${NV}" stroke-width="3"/>
+        <circle cx="136" cy="78" r="21" fill="none" stroke="${NV}" stroke-width="3.5"/>
+        <line x1="136" y1="78" x2="136" y2="66" stroke="${NV}" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="136" y1="78" x2="150" y2="78" stroke="${PK}" stroke-width="3.5" stroke-linecap="round">
+            <animateTransform attributeName="transform" type="rotate" from="0 136 78" to="360 136 78" dur="2.4s" repeatCount="indefinite"/></line>
+        <circle cx="136" cy="78" r="3" fill="${NV}"/>
+        <text class="bq" x="198" y="95" text-anchor="middle" fill="${PK}" style="font-family:var(--cond);font-size:50px;font-weight:900">?</text>
+        <text class="spd" x="125" y="326" text-anchor="middle">Bus rider</text>
+    </svg>`;
+}
+function weatherScene() {
+    let drops = '';
+    [[98, 0], [114, -.4], [130, -.8], [146, -.2], [162, -.6]].forEach(([x, d], i) => { drops += `<line x1="${x}" y1="${226 + (i % 2) * 6}" x2="${x - 4}" y2="${238 + (i % 2) * 6}" style="animation-delay:${d}s"/>`; });
+    return `<svg viewBox="0 0 250 330" width="250" height="330">
+        <defs><clipPath id="wclip"><rect x="30" y="18" width="190" height="294" rx="20"/></clipPath></defs>
+        <rect x="22" y="10" width="206" height="310" rx="28" fill="#fff" stroke="${NV}" stroke-width="4"/>
+        <rect x="100" y="20" width="50" height="6" rx="3" fill="${NV}"/>
+        <g clip-path="url(#wclip)">
+            <rect x="36" y="36" width="178" height="34" rx="7" fill="${NV}"/>
+            <circle cx="54" cy="53" r="8" fill="${PK}"/><circle cx="60" cy="50" r="6" fill="${PK}"/>
+            <text x="74" y="59" fill="#fff" style="font-family:'Barlow',Helvetica,Arial,sans-serif;font-size:16px;font-weight:700">SkyCheck</text>
+            <g class="wban">
+                <rect x="36" y="80" width="178" height="62" rx="8" fill="${PL}" stroke="${PK}" stroke-width="2.5"/>
+                <path d="M46 104 a14 14 0 0 1 28 0 Z" fill="${PK}"/><path d="M60 104 v14 a4 4 0 0 1 -8 0" fill="none" stroke="${PK}" stroke-width="2.5" stroke-linecap="round"/>
+                <text x="82" y="106" fill="${NV}" style="font-family:'Barlow',Helvetica,Arial,sans-serif;font-size:14px;font-weight:800">Rain from 3 pm.</text>
+                <text x="82" y="125" fill="${NV}" style="font-family:'Barlow',Helvetica,Arial,sans-serif;font-size:14px;font-weight:600">Pack an umbrella!</text>
+            </g>
+            <g transform="translate(125 196)"><path d="M-40 18 a18 18 0 0 1 4 -35 a24 24 0 0 1 45 -6 a17 17 0 0 1 32 16 a13 13 0 0 1 -3 25 Z" fill="#dde0e8" stroke="${NV}" stroke-width="3" stroke-linejoin="round"/></g>
+            <g class="rain" stroke="${PK}" stroke-width="3.5" stroke-linecap="round">${drops}</g>
+            <text x="125" y="290" text-anchor="middle" fill="${NV}" style="font-family:'Barlow',Helvetica,Arial,sans-serif;font-size:38px;font-weight:800">18&deg;</text>
+        </g>
+    </svg>`;
+}
+
+/* =========================================================
+   QUESTIONS
+   ids are frozen buckle keys: never rename a released id
+   ========================================================= */
+const QS = [
+    { id: 'whose-idea', kind: 'mcside', scene: 'bus', title: 'Whose idea?', sc: 'Who',
+      prompt: 'A team is designing a bus tracking app. Which idea is from the user\u2019s point of view?',
+      opts: [
+        { t: 'I want a cool bus animation on the loading screen.', hint: 'That\u2019s the designer\u2019s idea about how the app looks. What does the person at the bus stop need?' },
+        { t: 'I want to know when my bus will arrive.', hint: '' },
+        { t: 'I want to build the app in Python.', hint: 'Bus riders don\u2019t mind how the app is built. Think about what they need while they wait.' },
+        { t: 'I want the app to use navy and pink.', hint: 'Colours are a design choice. What problem does the bus rider have?' }],
+      answer: 1, msg: 'A user story starts with what the user needs. A bus rider needs to know when the bus will arrive.' },
+
+    { id: 'something-missing', kind: 'mcstory', layout: 'g4', title: 'Something missing', sc: 'Why',
+      prompt: 'Which part of this user story is missing?',
+      story: { who: 'student', what: 'to get a reminder before homework is due', why: null }, add: 'I hand it in on time', av: [PK, '#fff'],
+      opts: [
+        { t: 'The who', hint: 'The who is there: \u201cstudent\u201d. Read to the end. What doesn\u2019t the story tell you?' },
+        { t: 'The what', hint: 'The what is there: getting a reminder. What doesn\u2019t it tell you about the student?' },
+        { t: 'The why', hint: '' },
+        { t: 'Nothing', hint: 'Look for \u201cso that\u201d. A complete story also says how the feature helps the user.' }],
+      answer: 2, msg: 'There\u2019s no why. Adding \u201cso that I hand it in on time\u201d shows how the reminder helps.' },
+
+    { id: 'best-why', kind: 'mcstory', layout: 'g2', title: 'Pick the best why', sc: 'Why',
+      prompt: 'Which why best finishes this user story?',
+      story: { who: 'Year 7 student', what: 'to see all my assessment due dates in one place', why: '' }, av: [NV, PK],
+      opts: [
+        { t: 'I can plan my study around them', hint: '' },
+        { t: 'the app has a big calendar', hint: 'That describes the app, not how it helps. A why says what the user gains.' },
+        { t: 'I can click on any of the dates', hint: 'Clicking is how they use the screen. Why does seeing the dates matter to the student?' },
+        { t: 'it is a really good feature', hint: 'That\u2019s too vague. How does it actually help the student?' }],
+      answer: 0, msg: 'A strong why explains how the feature helps the user. Seeing every due date helps the student plan.' },
+
+    { id: 'one-at-a-time', kind: 'mcstory', layout: 'g2', split: true, title: 'One at a time', sc: 'What',
+      prompt: 'What is the problem with this user story?',
+      story: { who: 'student', what: '<span class="ft">to check my timetable</span>, <span class="ft">see my grades</span> and <span class="ft">chat with my friends</span>', why: 'school is easier' }, av: [PK, NV],
+      opts: [
+        { t: 'It doesn\u2019t have a who.', hint: 'The who is \u201cstudent\u201d. Look at how much the student is asking for.' },
+        { t: 'It asks for too many features.', hint: '' },
+        { t: 'It\u2019s from the designer\u2019s view.', hint: 'It starts with \u201cAs a student\u201d, so it is the user\u2019s point of view. Look at the what.' },
+        { t: 'It doesn\u2019t have a why.', hint: '\u201cSo that school is easier\u201d is the why. Look at the what instead.' }],
+      answer: 1, msg: 'Each story describes one feature. This one should be split into three separate stories.' },
+
+    { id: 'one-goal-many-designs', kind: 'designs', title: 'One goal, many designs', sc: 'Goal, not screen',
+      prompt: 'All three screens meet the same user story. Why does that matter?',
+      opts: [
+        { t: 'The designer is free to choose the best design.', hint: '' },
+        { t: 'Drop-down menus are not allowed in apps.', hint: 'Drop-down menus are fine. The story just doesn\u2019t decide the design yet.' },
+        { t: 'It makes the user story shorter.', hint: 'Length isn\u2019t the point. Count how many designs fit the same story.' },
+        { t: 'The app needs all three designs at once.', hint: 'The app only needs one. The story leaves room to choose the best.' }],
+      answer: 0, msg: 'The what describes the goal: filtering by size. That leaves the designer free to test ideas and pick the best one.' },
+
+    { id: 'screen-or-goal', kind: 'sort', title: 'Screen or goal?', sc: 'Goal, not screen',
+      prompt: 'Sort each phrase. Does it describe the screen, or what the user wants to do?',
+      bins: [['Screen detail', 'How it looks on screen', 's'], ['Goal', 'What the user wants to do', 'g']],
+      items: [
+        ['A heart icon', 's', 'A heart icon is one way the screen could look. What would the user want it to do?'],
+        ['A drop-down menu', 's', 'A drop-down menu is a screen part. It doesn\u2019t say what the user wants to do.'],
+        ['A pop-up window', 's', 'A pop-up is a design choice for the screen, not something the user wants to achieve.'],
+        ['Swipe left', 's', 'Swiping is how someone uses a screen. What would the swipe help them do?'],
+        ['Filter by price', 'g', 'Filtering by price is what the user wants to do. It could be built many ways.'],
+        ['Save a song', 'g', 'Saving a song is the user\u2019s goal. A heart icon is only one way to show it.'],
+        ['Book a court', 'g', 'Booking a court is what the user wants to achieve, so it\u2019s a goal.'],
+        ['Share a photo', 'g', 'Sharing a photo is the user\u2019s goal. The screen could do it many ways.']],
+      msg: 'Goals say what the user wants to do. Screen details are design choices that come later.' },
+
+    { id: 'spot-screen-details', kind: 'tap', title: 'Spot the screen details', sc: 'Goal, not screen',
+      prompt: 'Tap every phrase that describes the screen instead of the goal.',
+      tokens: [['As a gamer, I want'], ['to click a green button', 1, 's'], ['in the top corner', 1, 's'], ['to invite my friends', 1, 'goal', 'Inviting friends is what the gamer wants to do. That\u2019s the goal, so keep it.'],
+               ['so that'], ['we can play together', 1, 'why', 'This is the why. It explains how the feature helps the gamer.'], ['.', 0, 'np']],
+      msg: 'Without the screen details, the story says what the gamer wants: to invite friends.' },
+
+    { id: 'make-it-a-goal', kind: 'mcstory', layout: 'g2', retype: 'to save songs I like', title: 'Make it a goal', sc: 'Goal, not screen',
+      prompt: 'Which what would turn this into a goal instead of a screen detail?',
+      story: { who: 'music fan', what: 'to press the heart button under each song', why: 'I can find my favourite songs later' }, av: [NV, '#fff'],
+      opts: [
+        { t: 'to save songs I like', hint: '' },
+        { t: 'a bigger heart button under each song', hint: 'That still describes the screen. What does the music fan want to do?' },
+        { t: 'to press a button', hint: 'Pressing a button is still about the screen. What does pressing it let them do?' },
+        { t: 'a pink heart icon on every song', hint: 'Colours and icons are design choices. What is the music fan trying to do?' }],
+      answer: 0, msg: '\u201cTo save songs I like\u201d says what the user wants. A heart button is just one possible design.' },
+
+    { id: 'build-a-story', kind: 'build', title: 'Build a story', sc: 'Full story',
+      prompt: 'Build a strong user story for a school library app. Drag a tile into each gap.',
+      answer: { who: 'student', what: 'to reserve a book that is on loan', why: 'I can borrow it when it comes back' },
+      tiles: [['student', 'who'], ['app designer', 'who'], ['to reserve a book that is on loan', 'what'], ['to tap a blue Reserve button', 'what'], ['I can borrow it when it comes back', 'why'], ['the app looks modern', 'why']],
+      hints: {
+        'app designer': 'A user story takes the user\u2019s point of view, not the designer\u2019s.',
+        'to tap a blue Reserve button': 'That describes the screen. What does the student want to do?',
+        'the app looks modern': 'That matters to the designer. How does the feature help the student?' },
+      wrongPart: { who: 'That tile is a person, so it belongs after \u201cAs a\u201d.', what: 'That tile says what someone wants to do, so it belongs after \u201cI want\u201d.', why: 'That tile explains a benefit, so it belongs after \u201cso that\u201d.' },
+      msg: 'The who, what and why all come from the student\u2019s point of view, and the what is a goal.' },
+
+    { id: 'story-behind-screen', kind: 'mcside', scene: 'weather', title: 'Story behind the screen', sc: 'Full story',
+      prompt: 'This screen was designed from a user story. Which user story was it?',
+      opts: [
+        { t: 'As a student, I want to know if it will rain today so that I remember my umbrella.', hint: '' },
+        { t: 'As a student, I want a pink box at the top so that I can read it.', hint: 'The pink box is how the screen shows it. A user story says what the user needs, not where things go.' },
+        { t: 'As the designer, I want a rain animation so that the app looks fun.', hint: 'That\u2019s the designer\u2019s point of view. Who is the screen helping?' },
+        { t: 'As a student, I want to check rain, tides and UV so that I\u2019m ready.', hint: 'That asks for three features. The screen only shows one.' }],
+      answer: 0, msg: 'The goal, knowing if it will rain, became a pink alert box. A different designer might have chosen another design.' },
+
+    { id: 'good-or-needs-work', kind: 'deck', title: 'Good or needs work?', sc: 'Full story',
+      prompt: 'Sort each user story. Drag the top card into a group.',
+      bins: [['Needs work', 'Something needs fixing', 'b'], ['Good story', 'Who, what and why, with a clear goal', 'g']],
+      items: [
+        ['As a dog owner, I want to find parks that allow dogs so that my dog can run off the lead.', 'g', 'This has a who, a goal and a why. It\u2019s a good story.'],
+        ['As a netball coach, I want to message the whole team at once so that everyone knows when training is cancelled.', 'g', 'This has a who, one clear goal and a why. It\u2019s a good story.'],
+        ['As a shopper, I want to filter shoes by size so that I only see pairs that fit me.', 'g', 'Filtering by size is a goal, not a screen detail. This is a good story.'],
+        ['As a Year 7 student, I want to see today\u2019s timetable so that I know where my next class is.', 'g', 'This has a who, a goal and a why. It\u2019s a good story.'],
+        ['As a shopper, I want to click a funnel icon that opens a list of sizes so that I only see shoes that fit me.', 'b', 'The funnel story describes the screen. \u201cTo filter shoes by size\u201d would be the goal.'],
+        ['As the app designer, I want a spinning logo so that the app looks cool.', 'b', 'The spinning logo story is from the designer\u2019s point of view, not the user\u2019s.'],
+        ['As a student, I want to search the library for books.', 'b', 'The library search story has no why. How does searching help the student?'],
+        ['As a gamer, I want a big green Play button on the home screen so that I can start a game quickly.', 'b', 'The Play button story describes the screen. What does the gamer want to do?']],
+      msg: 'Good stories have a who, one goal and a why. The others describe the screen, the designer, or leave out the why.' },
+
+    { id: 'level-up', kind: 'order', title: 'Level up', sc: 'Full story',
+      prompt: 'Put these from weakest to strongest. Drag each card into place.',
+      rows: [
+        ['A map button.', ''],
+        ['As a cyclist, I want a map button.', 'Adds a who'],
+        ['As a cyclist, I want a map button so that I can find bike racks.', 'Adds a why'],
+        ['As a cyclist, I want to find the nearest bike rack so that I can park quickly.', 'Goal, not screen']],
+      msg: 'Each step adds something: a who, then a why, then a goal instead of a button.' }
+];
+const TOTAL = QS.length;
+const CHIP = { mcside: 'Multiple choice', mcstory: 'Multiple choice', designs: 'Watch and choose', sort: 'Drag and drop', tap: 'Tap to select', build: 'Build a story', deck: 'Card sort', order: 'Put in order' };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ========================== Buckles (localStorage) ======================= */
+const PAGE_ID = 'user-stories-cfu';
+QS.forEach(q => { q.buckles = 1; });
+const Buckles = {
+    key: 'buckles-shared',
+    posKey: 'pos-' + PAGE_ID,
+    ns(id) { return PAGE_ID + ':' + id; },
+    load() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { return {}; } },
+    save(d) { try { localStorage.setItem(this.key, JSON.stringify(d)); } catch (e) {} },
+    isDone(id) { return !!this.load()[this.ns(id)]; },
+    award(id, n) { const d = this.load(); const k = this.ns(id); if (!d[k]) { d[k] = n; this.save(d); } },
+    total() { return Object.values(this.load()).reduce((a, b) => a + (Number(b) || 0), 0); },
+    setPos(i) { try { localStorage.setItem(this.posKey, String(i)); } catch (e) {} },
+    getPos() { try { const v = parseInt(localStorage.getItem(this.posKey), 10); return isNaN(v) ? 0 : v; } catch (e) { return 0; } }
+};
+function refreshCount() { $('#buckleCount').textContent = Buckles.total(); }
+function celebrate(n) {
+    const a = $('#award');
+    $('#awardText').textContent = '+' + n + ' Buckle' + (n > 1 ? 's' : '') + '!';
+    a.classList.remove('hide'); a.classList.add('show');
+    burstConfetti();
+    setTimeout(() => { a.classList.remove('show'); a.classList.add('hide'); setTimeout(() => a.classList.remove('hide'), 360); }, 1100);
+}
+function burstConfetti() {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'confetti-canvas';
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d'), dpr = window.devicePixelRatio || 1;
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+    const colors = ['#ea008a', '#1b1f45', '#f7a8d4', '#c3c6d0'], cx = innerWidth / 2, cy = innerHeight / 2, parts = [];
+    for (let i = 0; i < 150; i++) {
+        const angle = Math.random() * Math.PI * 2, speed = 4 + Math.random() * 10;
+        parts.push({ x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 4, size: 5 + Math.random() * 7,
+            color: colors[Math.floor(Math.random() * colors.length)], rot: Math.random() * Math.PI, vrot: (Math.random() - .5) * .3, life: 0 });
+    }
+    const gravity = 0.22, drag = 0.992; let frame = 0;
+    (function tick() {
+        frame++;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        parts.forEach(p => {
+            p.vx *= drag; p.vy = p.vy * drag + gravity; p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.life++;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.max(0, 1 - p.life / 95);
+            ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
+        });
+        if (frame < 95) requestAnimationFrame(tick); else canvas.remove();
+    })();
+}
+
+/* ---------- flow ---------- */
+let qi = 0, firstTry = [], tries = 0, mode = 'check', cur = null;
+function render() {
+    runId++;
+    content.innerHTML = ''; tries = 0; mode = 'check';
+    const q = QS[qi];
+    counter.innerHTML = `Question <b>${qi + 1}</b> / ${TOTAL}`;
+    Buckles.setPos(qi);
+    progress.style.width = (qi / TOTAL * 100) + '%';
+    const wrap = el('div', 'q');
+    wrap.appendChild(el('div', 'qhead', `<div class="qtitle">${q.title}</div><div class="tchip">${CHIP[q.kind]}</div><div class="sctag">${q.sc}</div>`));
+    wrap.appendChild(el('div', 'prompt', q.prompt));
+    const body = el('div', 'body'); wrap.appendChild(body); content.appendChild(wrap);
+    cur = KINDS[q.kind](q, body);
+    say(Buckles.isDone(q.id) ? `${cur.instr} You\u2019ve already earned this buckle.` : cur.instr);
+    btn.hidden = false; btn.textContent = 'Check';
+    refresh();
+}
+function refresh() { if (mode === 'check') btn.disabled = !cur.ready(); }
+function check() {
+    tries++;
+    const r = cur.check();
+    if (r.ok) {
+        const q = QS[qi], myRun = runId;
+        if (tries === 1) firstTry[qi] = true;
+        if (!Buckles.isDone(q.id)) { Buckles.award(q.id, q.buckles); refreshCount(); celebrate(q.buckles); }
+        say(`<b>Correct.</b> ${q.msg}`);
+        mode = 'next'; btn.disabled = true; btn.textContent = qi === TOTAL - 1 ? 'Finish' : 'Next';
+        Promise.resolve(cur.done ? cur.done() : null).then(() => {
+            if (myRun !== runId) return;
+            btn.disabled = false;
+            btn.classList.remove('pop-in'); void btn.offsetWidth; btn.classList.add('pop-in');
+        });
+    } else {
+        say(`<b class="no">Not quite.</b> ${r.hint}`);
+        refresh();
+    }
+}
+btn.onclick = () => {
+    if (btn.disabled) return;
+    if (mode === 'check') check();
+    else if (qi === TOTAL - 1) finish();
+    else { qi++; render(); }
+};
+function finish() {
+    runId++;
+    content.innerHTML = '';
+    btn.hidden = true;
+    counter.innerHTML = '<b>Complete</b>';
+    progress.style.width = '100%';
+    Buckles.setPos(TOTAL);
+    const n = firstTry.filter(Boolean).length, earned = QS.filter(q => Buckles.isDone(q.id)).length;
+    say('Take a screenshot of this screen and paste it into Stile as evidence of your work.');
+    const c = el('div', 'center');
+    const dots = QS.map((_, i) => `<span class="${firstTry[i] ? 'y' : ''}">${i + 1}</span>`).join('');
+    const card = el('div', 'scorecard pop-in', `<img src="buckle.svg" alt="" class="done-buckle" onerror="this.style.display='none'"><div class="big">${earned} / ${TOTAL}</div><div class="dlbl">Buckles earned</div>
+        <div class="dlbl sub">Correct on the first try: ${n} / ${TOTAL}</div><div class="dots">${dots}</div>`);
+    const again = el('button', 'again', 'Start again');
+    again.onclick = () => { qi = 0; firstTry = []; Buckles.setPos(0); render(); };
+    c.append(card, again); content.appendChild(c);
+}
+
+/* ---------- multiple choice core ---------- */
+function mcCore(els, q, extra = {}) {
+    let sel = null;
+    els.forEach((b, i) => b.onclick = () => {
+        if (mode !== 'check' || b.classList.contains('wrong')) return;
+        els.forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = i; refresh();
+    });
+    return {
+        instr: extra.instr || 'Choose an answer, then press <b>Check</b>.',
+        ready: () => sel !== null,
+        check() {
+            const b = els[sel];
+            b.classList.remove('sel');
+            if (sel === q.answer) { b.classList.add('right'); els.forEach(x => x.disabled = true); return { ok: true }; }
+            b.classList.add('wrong'); b.disabled = true;
+            const h = q.opts[sel].hint; sel = null; return { ok: false, hint: h };
+        },
+        done: extra.done
+    };
+}
+const L = 'ABCD';
+function optButtons(q, g) { return q.opts.map((o, i) => { const b = el('button', 'opt', `<span class="l">${L[i]}</span><span>${o.t}</span>`); g.appendChild(b); return b; }); }
+
+const KINDS = {
+    mcside(q, body) {
+        const side = el('div', 'scene', q.scene === 'bus' ? busScene() : weatherScene());
+        const col = el('div', 'col' + (q.scene === 'bus' ? ' big' : '')); col.style.flex = '1';
+        const g = el('div', 'opts'); const els = optButtons(q, g);
+        col.appendChild(g); body.append(side, col);
+        let done;
+        if (q.scene === 'bus') done = async () => {
+            const t = side.querySelector('.bq');
+            await play(220, k => t.setAttribute('opacity', 1 - k));
+            t.textContent = '3 min'; t.style.fontSize = '25px'; t.setAttribute('y', '87');
+            await play(380, k => { t.setAttribute('opacity', k); t.setAttribute('transform', `translate(198 80) scale(${.6 + .4 * easeOut(k)}) translate(-198 -80)`); });
+        };
+        if (q.scene === 'weather') done = async () => {
+            const b = side.querySelector('.wban');
+            await play(700, k => { const s = 1 + .06 * Math.sin(k * Math.PI * 2); b.setAttribute('transform', `translate(125 111) scale(${s.toFixed(3)}) translate(-125 -111)`); });
+        };
+        return mcCore(els, q, { done });
+    },
+    mcstory(q, body) {
+        body.classList.add('stack');
+        const card = storyCard(q.story, q.av); body.appendChild(card);
+        const g = el('div', 'opts ' + (q.layout === 'g4' ? 'g4' : 'g2 mid'));
+        const els = optButtons(q, g); body.appendChild(g);
+        const stx = card.querySelector('.stxt');
+        let done;
+        if (q.story.why === null) done = async () => {
+            const a = stx.querySelector('.addw');
+            a.innerHTML = ` <span class="fx">so that</span> <span class="sl why"></span>`;
+            await wait(150); await typeText(a.querySelector('.why'), q.add);
+        };
+        else if (q.story.why === '') done = async () => {
+            const s = stx.querySelector('.why'); s.classList.remove('blank');
+            await typeText(s, q.opts[q.answer].t);
+        };
+        else if (q.split) done = async () => {
+            const w = stx.querySelector('.what');
+            [...w.querySelectorAll('.ft')].forEach((f, i) => f.style.transitionDelay = (i * .25) + 's');
+            w.classList.add('split'); await wait(1300);
+        };
+        else if (q.retype) done = async () => {
+            const w = stx.querySelector('.what');
+            await play(300, k => w.style.opacity = 1 - k);
+            w.style.opacity = 1; await typeText(w, q.retype);
+        };
+        return mcCore(els, q, { done });
+    },
+    designs(q, body) {
+        const sc = el('div', 'scene');
+        const dsc = el('div', 'dsc'); sc.appendChild(dsc);
+        const col = el('div', 'col'); col.style.flex = '1';
+        const g = el('div', 'opts'); const els = optButtons(q, g); col.appendChild(g);
+        body.append(sc, col);
+        designsScene(dsc).loop();
+        return mcCore(els, q, { instr: 'Watch the designs, choose an answer, then press <b>Check</b>.' });
+    },
+    sort(q, body) {
+        const wrap = el('div', 'sort');
+        const mk = (cls, h, sub) => { const b = el('div', 'bin ' + cls, `<h3>${h}</h3><div class="sub">${sub}</div><div class="area"></div>`); b.tabIndex = 0; return b; };
+        const b0 = mk('', q.bins[0][0], q.bins[0][1]), b1 = mk('pk', q.bins[1][0], q.bins[1][1]);
+        const pool = el('div', 'pool');
+        wrap.append(b0, pool, b1); body.appendChild(wrap);
+        const zPool = { el: pool, box: pool, cap: Infinity, pool: true };
+        const zones = [{ el: b0, box: b0.querySelector('.area'), cap: Infinity, key: q.bins[0][2] }, { el: b1, box: b1.querySelector('.area'), cap: Infinity, key: q.bins[1][2] }];
+        const D = dnd(zPool, zones, () => refresh());
+        shuffle(q.items).forEach(([t, k, h]) => { const tl = D.tile(t); tl.k = k; tl.h = h; pool.appendChild(tl); });
+        return {
+            instr: 'Drag each tile into a group (or tap a tile, then a group), then press <b>Check</b>.',
+            ready: () => !pool.querySelector('.tile'),
+            check: () => sortCheck(zones, 'tiles')
+        };
+    },
+    deck(q, body) {
+        const wrap = el('div', 'sort deckmode');
+        const mk = (cls, h, sub) => { const b = el('div', 'bin ' + cls, `<h3>${h}</h3><div class="sub">${sub}</div><div class="area"></div>`); b.tabIndex = 0; return b; };
+        const b0 = mk('', q.bins[0][0], q.bins[0][1]), b1 = mk('pk', q.bins[1][0], q.bins[1][1]);
+        const dw = el('div', 'deckw'), deck = el('div', 'deck'), dc = el('div', 'dlbl dcount');
+        dw.append(deck, dc); wrap.append(b0, dw, b1); body.appendChild(wrap);
+        const zPool = { el: dw, box: deck, cap: Infinity, pool: true };
+        const zones = [{ el: b0, box: b0.querySelector('.area'), cap: Infinity, key: q.bins[0][2] }, { el: b1, box: b1.querySelector('.area'), cap: Infinity, key: q.bins[1][2] }];
+        const upd = () => {
+            const ts = [...deck.querySelectorAll('.tile')];
+            ts.forEach((t, i) => t.tabIndex = i === ts.length - 1 ? 0 : -1);
+            dc.textContent = ts.length ? `${ts.length} card${ts.length > 1 ? 's' : ''} left` : 'All sorted';
+        };
+        const D = dnd(zPool, zones, () => { upd(); refresh(); });
+        shuffle(q.items).forEach(([t, k, h]) => { const tl = D.tile(t); tl.classList.add('card'); tl.title = t; tl.k = k; tl.h = h; deck.appendChild(tl); });
+        upd();
+        return {
+            instr: 'Drag the top card into a group. Tap a sorted card to send it back.',
+            ready: () => !deck.querySelector('.tile'),
+            check: () => sortCheck(zones, 'cards')
+        };
+    },
+    tap(q, body) {
+        const w = el('div', 'tapw');
+        const tps = [];
+        q.tokens.forEach(([t, tap, kind, hint]) => {
+            if (tap) { const b = el('button', 'tk tp', t); b.kind = kind; b.hint = hint; w.appendChild(b); tps.push(b); }
+            else w.appendChild(el('span', 'tk fx' + (kind === 'np' ? ' np' : ''), t));
+        });
+        body.appendChild(w);
+        tps.forEach(b => b.onclick = () => {
+            if (mode !== 'check') return;
+            b.classList.remove('wrong'); b.classList.toggle('sel'); refresh();
+        });
+        return {
+            instr: 'Tap a phrase to select it, tap again to unselect, then press <b>Check</b>.',
+            ready: () => tps.some(b => b.classList.contains('sel')),
+            check() {
+                const bad = tps.filter(b => b.classList.contains('sel') && b.kind !== 's');
+                if (bad.length) {
+                    bad.forEach(b => { b.classList.remove('sel'); void b.offsetWidth; b.classList.add('wrong'); });
+                    return { ok: false, hint: (bad.length > 1 ? `${bad.length} phrases aren\u2019t screen details. ` : '') + bad[0].hint };
+                }
+                if (tps.some(b => b.kind === 's' && !b.classList.contains('sel'))) return { ok: false, hint: 'Good so far, but there\u2019s another screen detail. Which phrase says where something is on the screen?' };
+                tps.forEach(b => { b.disabled = true; if (b.kind === 's') { b.classList.remove('sel'); b.classList.add('right'); } });
+                return { ok: true };
+            },
+            async done() {
+                const ss = tps.filter(b => b.kind === 's');
+                ss.forEach(b => { b.style.maxWidth = b.offsetWidth + 'px'; });
+                await wait(200);
+                ss.forEach(b => b.classList.add('strike'));
+                await wait(650);
+                ss.forEach(b => { b.classList.add('gone'); b.style.maxWidth = '0px'; });
+                await wait(650);
+                tps.forEach(b => b.classList.remove('wrong'));
+                tps.find(b => b.kind === 'goal').classList.add('goal');
+                tps.find(b => b.kind === 'why').classList.add('whyc');
+                await wait(500);
+            }
+        };
+    },
+    build(q, body) {
+        const wrap = el('div', 'bld');
+        const st = el('div', 'bstory');
+        const slot = k => { const s = el('div', 'wslot ' + k); s.tabIndex = 0; s.setAttribute('aria-label', k + ' gap'); return s; };
+        const S = { who: slot('who'), what: slot('what'), why: slot('why') };
+        const line = (...kids) => { const d = el('div', 'bline'); kids.forEach(k => d.appendChild(typeof k === 'string' ? el('span', 'fx' + (/^[,.]/.test(k) ? ' np' : ''), k) : k)); return d; };
+        st.append(line('As a', S.who, ', I want'), line(S.what), line('so that', S.why, '.'));
+        const pool = el('div', 'pool bpool');
+        wrap.append(st, pool); body.appendChild(wrap);
+        const zones = Object.keys(S).map(k => ({ el: S[k], box: S[k], cap: 1, part: k,
+            onPut: () => S[k].classList.add('filled'), onTake: () => S[k].classList.remove('filled') }));
+        const zPool = { el: pool, box: pool, cap: Infinity, pool: true };
+        const D = dnd(zPool, zones, () => refresh());
+        shuffle(q.tiles).forEach(([t, p]) => { const tl = D.tile(t); tl.pt = p; pool.appendChild(tl); });
+        return {
+            instr: 'Drag a tile into each gap (or tap a tile, then a gap), then press <b>Check</b>.',
+            ready: () => zones.every(z => z.box.querySelector('.tile')),
+            check() {
+                let hint = null, bad = 0;
+                zones.forEach(z => {
+                    const t = z.box.querySelector('.tile');
+                    t.classList.remove('wrong'); void t.offsetWidth;
+                    if (q.answer[z.part] === t.textContent) { t.classList.add('right'); z.locked = true; }
+                    else { bad++; t.classList.add('wrong'); if (!hint) hint = t.pt !== z.part ? q.wrongPart[t.pt] : q.hints[t.textContent]; }
+                });
+                return bad ? { ok: false, hint: (bad > 1 ? `${bad} tiles need changing. ` : '') + hint } : { ok: true };
+            }
+        };
+    },
+    order(q, body) {
+        const wrap = el('div', 'ordw');
+        const spine = el('div', 'ospine', '<div class="dlbl">Weakest</div><div class="bar"></div><div class="dlbl pk">Strongest</div>');
+        const ol = el('div', 'olist');
+        const grip = '<svg class="grip" viewBox="0 0 22 30"><circle cx="6" cy="6" r="3"/><circle cx="16" cy="6" r="3"/><circle cx="6" cy="15" r="3"/><circle cx="16" cy="15" r="3"/><circle cx="6" cy="24" r="3"/><circle cx="16" cy="24" r="3"/></svg>';
+        const rows = q.rows.map(([t, tag], i) => { const r = el('div', 'orow', `${grip}<span class="otx">${t}</span>${tag ? `<span class="otag">${tag}</span>` : ''}`); r.idx = i; r.tabIndex = 0; r.setAttribute('role', 'button'); return r; });
+        let order = shuffle(rows.map((_, i) => i));
+        while (order.every((v, i) => v === i) || order[0] === 0 && order[3] === 3) order = shuffle(order);
+        order.forEach(i => ol.appendChild(rows[i]));
+        wrap.append(spine, ol); body.appendChild(wrap);
+        let moved = false, locked = false;
+        const GAP = 12;
+        const settle = () => { rows.forEach(r => r.classList.remove('wrong')); moved = true; refresh(); };
+        const moveRow = (r, ni) => {
+            const list = [...ol.children], i0 = list.indexOf(r);
+            if (ni === i0) return;
+            const firstTop = new Map(list.map(o => [o, o.getBoundingClientRect().top]));
+            ol.removeChild(r); ol.insertBefore(r, ol.children[ni] || null);
+            ol.classList.add('notr');
+            list.forEach(o => { const d = (firstTop.get(o) - o.getBoundingClientRect().top) / scaleK; o.style.transform = d ? `translateY(${d}px)` : ''; });
+            void ol.offsetWidth; ol.classList.remove('notr');
+            list.forEach(o => o.style.transform = '');
+            settle();
+        };
+        rows.forEach(r => {
+            r.addEventListener('pointerdown', e => {
+                if (mode !== 'check' || locked || e.button > 0) return;
+                e.preventDefault(); r.setPointerCapture(e.pointerId);
+                const list = [...ol.children], i0 = list.indexOf(r), pitch = r.offsetHeight + GAP, sy = e.clientY;
+                let ni = i0, dragging = false;
+                const move = ev => {
+                    const dy = (ev.clientY - sy) / scaleK;
+                    if (!dragging && Math.abs(dy) > 5) { dragging = true; r.classList.add('drag'); }
+                    if (!dragging) return;
+                    r.style.transform = `translateY(${dy}px)`;
+                    ni = Math.max(0, Math.min(list.length - 1, Math.round(i0 + dy / pitch)));
+                    list.forEach((o, j) => { if (o === r) return; let s = 0; if (i0 < ni && j > i0 && j <= ni) s = -pitch; if (i0 > ni && j < i0 && j >= ni) s = pitch; o.style.transform = s ? `translateY(${s}px)` : ''; });
+                };
+                const up = () => {
+                    r.removeEventListener('pointermove', move); r.removeEventListener('pointerup', up); r.removeEventListener('pointercancel', up);
+                    if (!dragging) return;
+                    const before = r.getBoundingClientRect().top;
+                    r.classList.remove('drag');
+                    ol.classList.add('notr');
+                    list.forEach(o => o.style.transform = '');
+                    ol.removeChild(r); ol.insertBefore(r, ol.children[ni] || null);
+                    const d = (before - r.getBoundingClientRect().top) / scaleK;
+                    r.style.transform = `translateY(${d}px)`;
+                    void ol.offsetWidth; ol.classList.remove('notr');
+                    r.style.transform = '';
+                    if (ni !== i0) settle();
+                };
+                r.addEventListener('pointermove', move); r.addEventListener('pointerup', up); r.addEventListener('pointercancel', up);
+            });
+            r.addEventListener('keydown', e => {
+                if (mode !== 'check' || locked) return;
+                const i = [...ol.children].indexOf(r);
+                if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); moveRow(r, i - 1); r.focus(); }
+                if (e.key === 'ArrowDown' && i < rows.length - 1) { e.preventDefault(); moveRow(r, i + 1); r.focus(); }
+            });
+        });
+        return {
+            instr: 'Drag the cards into order, then press <b>Check</b>.',
+            ready: () => moved,
+            check() {
+                const now = [...ol.children];
+                now.forEach(r => { r.classList.remove('wrong'); });
+                if (now.every((r, i) => r.idx === i)) { locked = true; now.forEach(r => r.classList.add('right')); return { ok: true }; }
+                void ol.offsetWidth;
+                now.forEach((r, i) => { if (r.idx !== i) r.classList.add('wrong'); });
+                if (now[0].idx !== 0) return { ok: false, hint: '\u201cA map button.\u201d isn\u2019t a user story at all. It has no who, what or why.' };
+                if (now[3].idx !== 3) return { ok: false, hint: 'The strongest story describes a goal, not a button. Which one says what the cyclist wants to do?' };
+                return { ok: false, hint: 'Adding a why makes a story stronger. Which one says why the cyclist wants it?' };
+            },
+            async done() {
+                const now = [...ol.children];
+                for (const r of now) { const t = r.querySelector('.otag'); if (t) { await wait(380); t.classList.add('on'); } }
+                await wait(300);
+            }
+        };
+    }
+};
+function sortCheck(zones, noun) {
+    let wrong = [];
+    zones.forEach(z => z.box.querySelectorAll('.tile').forEach(t => {
+        t.classList.remove('wrong'); void t.offsetWidth;
+        if (t.k === z.key) t.classList.add('right'); else { t.classList.add('wrong'); wrong.push(t.h); }
+    }));
+    return wrong.length ? { ok: false, hint: (wrong.length > 1 ? `${wrong.length} ${noun} need moving. ` : '') + wrong[0] } : { ok: true };
+}
+
+/* ---------- one goal, many designs (animated phone) ---------- */
+function designsScene(root) {
+    const SZ = ['S', 'M', 'L', 'M'], COL = [PK, NV, '#f7a8d4', '#9a9fb8'];
+    const TX = [62, 170], TY = [166, 256];
+    let tiles = '';
+    SZ.forEach((s, i) => {
+        const x = TX[i % 2], y = TY[i >> 1];
+        tiles += `<g class="dt" transform="translate(${x} ${y})"><rect width="100" height="80" rx="8" fill="${LT}" stroke="#d7dae2" stroke-width="2"/>
+            <path transform="translate(50 38)" d="M-12 -17 L-24 -10 L-19 -1 L-13 -4 L-13 17 L13 17 L13 -4 L19 -1 L24 -10 L12 -17 Q0 -9 -12 -17 Z" fill="${COL[i]}"/>
+            <rect x="72" y="54" width="22" height="20" rx="5" fill="${NV}"/><text x="83" y="69" text-anchor="middle" fill="#fff" style="font-size:13px;font-weight:800">${s}</text></g>`;
+    });
+    const chips = ['S', 'M', 'L', 'XL'].map((s, i) => `<g class="ch" data-s="${s}"><rect x="${62 + i * 52}" y="88" width="44" height="36" rx="8" fill="#fff" stroke="${NV}" stroke-width="2.5"/><text x="${84 + i * 52}" y="112" text-anchor="middle" fill="${NV}" style="font-size:16px;font-weight:800">${s}</text></g>`).join('');
+    const ddRows = ['S', 'M', 'L', 'XL'].map((s, i) => `<g class="dr" data-s="${s}"><rect x="62" y="${130 + i * 34}" width="208" height="34" fill="#fff"/><text x="78" y="${153 + i * 34}" fill="${NV}" style="font-size:16px;font-weight:700">${s}</text>${i ? `<line x1="62" x2="270" y1="${130 + i * 34}" y2="${130 + i * 34}" stroke="#e1e3ea" stroke-width="2"/>` : ''}</g>`).join('');
+    root.innerHTML = `<div class="dleft"><div class="stxt">${storyHTML({ who: 'shopper', what: 'to&nbsp;filter clothes by size', why: 'I only see things that fit me' })}</div>
+        <div><div class="dlbl dn">Design 1 of 3</div><div class="dname">Size buttons</div><div class="ddots"><i></i><i></i><i></i></div></div></div>
+        <svg viewBox="0 0 330 374" width="330" height="374">
+            <rect x="40" y="14" width="252" height="346" rx="30" fill="#fff" stroke="${NV}" stroke-width="4"/>
+            <rect x="141" y="25" width="50" height="6" rx="3" fill="${NV}"/>
+            <rect x="56" y="40" width="220" height="36" rx="7" fill="${NV}"/>
+            <text x="72" y="64" fill="#fff" style="font-size:16px;font-weight:700">Threads</text>
+            <text x="260" y="64" text-anchor="end" fill="#fff" opacity=".6" style="font-size:13px;font-weight:600">Tops</text>
+            <g class="grid">${tiles}</g>
+            <g class="d0">${chips}</g>
+            <g class="d1"><rect x="62" y="88" width="208" height="38" rx="8" fill="#fff" stroke="${NV}" stroke-width="2.5"/>
+                <text class="ddv" x="78" y="113" fill="${NV}" style="font-size:16px;font-weight:700">Size: All</text>
+                <path d="M246 102 l7 7 l7 -7" fill="none" stroke="${NV}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <g class="ddl" opacity="0"><rect x="60" y="128" width="212" height="140" rx="8" fill="#fff" stroke="${NV}" stroke-width="2.5"/>${ddRows}</g></g>
+            <g class="d2"><circle class="mic" cx="88" cy="106" r="22" fill="${PK}"/>
+                <rect x="82" y="93" width="12" height="18" rx="6" fill="#fff"/><path d="M78 105 a10 10 0 0 0 20 0 M88 115 v5" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+                <circle class="ring" cx="88" cy="106" r="22" fill="none" stroke="${PK}" stroke-width="3" opacity="0"/>
+                <g class="bub" opacity="0"><rect x="122" y="86" width="148" height="40" rx="12" fill="#fff" stroke="${NV}" stroke-width="2.5"/>
+                <path d="M124 106 l-9 4 l9 4" fill="#fff" stroke="${NV}" stroke-width="2.5" stroke-linejoin="round"/>
+                <text class="bt" x="196" y="112" text-anchor="middle" fill="${NV}" style="font-size:16px;font-weight:700"></text></g></g>
+            <g class="tapg" opacity="0"><circle class="tdot" r="13" fill="${NV}" opacity=".35"/><circle class="tring" r="13" fill="none" stroke="${NV}" stroke-width="3"/></g>
+        </svg>`;
+    const q = s => root.querySelector(s), qa = s => [...root.querySelectorAll(s)];
+    const D = [q('.d0'), q('.d1'), q('.d2')], dt = qa('.dt'), dots = qa('.ddots i');
+    const NAMES = ['Size buttons', 'Drop-down menu', 'Voice search'];
+    const tapg = q('.tapg'), tdot = q('.tdot'), tring = q('.tring');
+    async function tap(x, y) {
+        tapg.setAttribute('transform', `translate(${x} ${y})`);
+        await play(260, k => { tapg.setAttribute('opacity', k); tdot.setAttribute('r', 13 - 3 * k); });
+        await play(420, k => { tring.setAttribute('r', 13 + 18 * easeOut(k)); tring.setAttribute('opacity', 1 - k); });
+        await play(200, k => tapg.setAttribute('opacity', 1 - k));
+        tring.setAttribute('r', 13); tring.setAttribute('opacity', 1); tdot.setAttribute('r', 13);
+    }
+    const filter = () => play(500, k => dt.forEach((t, i) => { if (SZ[i] !== 'M') t.setAttribute('opacity', 1 - .85 * k); }));
+    function reset(i) {
+        D.forEach((d, j) => d.style.display = j === i ? '' : 'none');
+        dt.forEach(t => t.setAttribute('opacity', 1));
+        qa('.ch rect').forEach(r => { r.setAttribute('fill', '#fff'); r.setAttribute('stroke', NV); });
+        qa('.ch text').forEach(t => t.setAttribute('fill', NV));
+        q('.ddv').textContent = 'Size: All'; q('.ddl').setAttribute('opacity', 0);
+        qa('.dr rect').forEach(r => r.setAttribute('fill', '#fff')); qa('.dr text').forEach(t => t.setAttribute('fill', NV));
+        q('.bub').setAttribute('opacity', 0); q('.bt').textContent = ''; q('.ring').setAttribute('opacity', 0);
+        q('.dn').textContent = `Design ${i + 1} of 3`; q('.dname').textContent = NAMES[i];
+        dots.forEach((d, j) => d.classList.toggle('on', j <= i));
+    }
+    const STEPS = [
+        async () => {
+            await tap(136, 106);
+            const c = qa('.ch')[1]; c.querySelector('rect').setAttribute('fill', PK); c.querySelector('rect').setAttribute('stroke', PK); c.querySelector('text').setAttribute('fill', '#fff');
+            await filter();
+        },
+        async () => {
+            await tap(166, 107);
+            await play(250, k => q('.ddl').setAttribute('opacity', k));
+            await wait(450);
+            await tap(166, 181);
+            const r = qa('.dr')[1]; r.querySelector('rect').setAttribute('fill', PL);
+            await wait(250);
+            await play(220, k => q('.ddl').setAttribute('opacity', 1 - k));
+            q('.ddv').textContent = 'Size: M';
+            await filter();
+        },
+        async () => {
+            await tap(88, 106);
+            const ring = q('.ring');
+            for (let n = 0; n < 2; n++) await play(520, k => { ring.setAttribute('r', 22 + 14 * k); ring.setAttribute('opacity', 1 - k); });
+            await play(250, k => q('.bub').setAttribute('opacity', k));
+            const txt = '\u201cShow size M\u201d', bt = q('.bt');
+            await play(txt.length * 55, k => bt.textContent = txt.slice(0, Math.ceil(k * txt.length)));
+            await wait(250);
+            await filter();
+        }
+    ];
+    return {
+        async loop() {
+            const id = runId; let i = 0;
+            while (id === runId) {
+                reset(i);
+                await wait(700);
+                await STEPS[i]();
+                await wait(1800);
+                i = (i + 1) % 3;
+            }
+        }
+    };
+}
+
+/* ---------- drag and drop (drag, or tap a tile then tap a target) ---------- */
+function dnd(pool, zones, onChange) {
+    let sel = null;
+    const all = () => [pool, ...zones];
+    const zoneOf = t => all().find(z => z.box.contains(t));
+    const armAll = on => zones.forEach(z => z.el.classList.toggle('armed', on && !z.locked));
+    const deselect = () => { if (sel) sel.classList.remove('sel'); sel = null; armAll(false); };
+    function moveTo(t, z) {
+        const from = zoneOf(t);
+        t.style.transform = ''; t.classList.remove('wrong');
+        z.box.appendChild(t);
+        if (from && from !== z && from.onTake) from.onTake(t);
+        if (z.onPut) z.onPut(t);
+        deselect(); onChange();
+    }
+    function put(t, z) {
+        const from = zoneOf(t);
+        if (z.locked || from === z) { t.style.transform = ''; return; }
+        if (z.cap === 1) {
+            const ex = z.box.querySelector('.tile');
+            if (ex) { if (ex.classList.contains('right')) { t.style.transform = ''; return; } moveTo(ex, pool); }
+        }
+        moveTo(t, z);
+    }
+    const hit = (x, y) => all().find(z => { const r = z.el.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+    all().forEach(z => {
+        const act = () => { if (sel && !z.locked) put(sel, z); };
+        z.el.addEventListener('click', act);
+        z.el.addEventListener('keydown', e => { if (e.target === z.el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(); } });
+    });
+    function tile(text) {
+        const t = el('span', 'tile', text);
+        t.tabIndex = 0; t.setAttribute('role', 'button');
+        const tap = () => {
+            if (t.classList.contains('right') || mode !== 'check') return;
+            t.style.transform = '';
+            const z = zoneOf(t);
+            if (z !== pool) { put(t, pool); return; }
+            if (sel === t) { deselect(); return; }
+            deselect(); sel = t; t.classList.add('sel'); armAll(true);
+        };
+        t.addEventListener('click', e => e.stopPropagation());
+        t.addEventListener('pointerdown', e => {
+            if (t.classList.contains('right') || e.button > 0 || mode !== 'check') return;
+            e.preventDefault(); e.stopPropagation(); t.setPointerCapture(e.pointerId);
+            const sx = e.clientX, sy = e.clientY; let moved = false;
+            const move = ev => {
+                const dx = ev.clientX - sx, dy = ev.clientY - sy;
+                if (!moved && Math.hypot(dx, dy) > 6) { moved = true; t.classList.add('drag'); }
+                if (!moved) return;
+                t.style.transform = `translate(${dx / scaleK}px, ${dy / scaleK}px)`;
+                const h = hit(ev.clientX, ev.clientY);
+                all().forEach(z => z.el.classList.toggle('hover', z === h));
+            };
+            const up = ev => {
+                t.removeEventListener('pointermove', move); t.removeEventListener('pointerup', up); t.removeEventListener('pointercancel', up);
+                t.classList.remove('drag'); all().forEach(z => z.el.classList.remove('hover'));
+                if (!moved) { tap(); return; }
+                const h = hit(ev.clientX, ev.clientY);
+                if (h) put(t, h); else t.style.transform = '';
+            };
+            t.addEventListener('pointermove', move); t.addEventListener('pointerup', up); t.addEventListener('pointercancel', up);
+        });
+        t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); tap(); } });
+        return t;
+    }
+    return { tile };
+}
+
+/* ---------- scale to window ---------- */
+function fit() {
+    const st = $('#stage');
+    scaleK = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    st.style.transform = `scale(${scaleK})`;
+    st.style.margin = `${(720 * scaleK - 720) / 2}px ${(1280 * scaleK - 1280) / 2}px`;
+}
+window.addEventListener('resize', fit);
+window.addEventListener('storage', e => { if (e.key === 'buckles-shared') refreshCount(); });
+fit(); refreshCount();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+    fit(); refreshCount();
+    const pos = Buckles.getPos();
+    if (pos >= TOTAL) { qi = TOTAL - 1; finish(); } else { qi = Math.max(0, pos); render(); }
+});
+</script>
+</body>
+</html>
