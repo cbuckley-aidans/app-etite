@@ -245,6 +245,57 @@
     .dots span.y { background: var(--pink); border-color: var(--pink); color: #fff; }
     .again { margin-top: 22px; font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
         background: #fff; color: var(--navy); border: 3px solid var(--navy); border-radius: 8px; padding: 8px 22px; cursor: pointer; }
+    /* intro */
+    .intro { display: flex; flex-direction: column; height: 100%; }
+    .idots { display: flex; gap: 8px; }
+    .idots span { width: 30px; height: 6px; border-radius: 3px; background: #d7dae2; transition: background-color .3s; }
+    .idots span.on { background: var(--pink); }
+    .ihead { display: flex; justify-content: center; }
+    .back { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: #fff; color: var(--navy);
+        border: 3px solid var(--navy); border-radius: 8px; padding: 9px 26px; cursor: pointer; flex-shrink: 0; }
+    .back[hidden] { display: none; }
+    .back:disabled { opacity: .3; cursor: default; }
+    .istage { position: relative; flex: 1; margin-top: 18px; }
+    .beat { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; opacity: 0; transition: opacity .45s; pointer-events: none; }
+    .beat.on { opacity: 1; }
+    .itext { font-size: 34px; font-weight: 700; line-height: 1.25; text-align: center; max-width: 1000px; transform: translateY(14px); transition: transform .6s var(--ease); }
+    .beat.on .itext { transform: none; }
+    .itext b { color: var(--pink); font-weight: 800; }
+    .ihero { margin-top: 20px; }
+    .ipair { display: flex; gap: 56px; margin-top: 24px; }
+    .icard { display: flex; flex-direction: column; align-items: center; gap: 12px; opacity: 0; transform: translateY(18px); transition: opacity .5s, transform .5s var(--ease); }
+    .icard.in { opacity: 1; transform: none; }
+    .ibox { border: 3px dashed #c3c6d0; border-radius: 10px; overflow: hidden; background: #fff; transition: border-color .5s, box-shadow .5s; }
+    .icard.good.fix .ibox { border-style: solid; border-color: var(--pink); }
+    .icard.good.v .ibox { box-shadow: 0 0 0 6px rgba(234,0,138,.15); }
+    .lb, .lg { transition: opacity .7s; }
+    .lg { opacity: 0; }
+    .icard.fix .lb { opacity: 0; }
+    .icard.fix .lg { opacity: 1; }
+    .iv { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; color: var(--navy); opacity: 0; transition: opacity .4s; }
+    .icard.v .iv { opacity: 1; }
+    .vb { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transform: scale(0); transition: transform .4s cubic-bezier(.3,1.6,.5,1); }
+    .icard.v .vb { transform: scale(1); }
+    .icard.bad .vb { background: var(--navy); }
+    .icard.good .vb { background: var(--pink); }
+    .vb svg { width: 16px; height: 16px; }
+    /* intro: user story formula */
+    .uf { display: flex; align-items: flex-start; justify-content: center; gap: 14px; margin-top: 50px; font-size: 40px; font-weight: 800; color: var(--navy); }
+    .ufx { padding-top: 8px; white-space: nowrap; }
+    .ufcol { display: flex; flex-direction: column; align-items: center; opacity: 0; transform: translateY(16px) scale(.94); transition: opacity .45s, transform .5s cubic-bezier(.3,1.5,.5,1); }
+    .ufcol.in { opacity: 1; transform: none; }
+    .ufs { width: 190px; height: 62px; border-radius: 10px; border: 3px solid var(--pink); background: #fdeef6; }
+    .ufs.who { border-color: var(--navy); background: var(--blank); }
+    .uflbl { font-family: var(--cond); font-size: 30px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: var(--pink); margin-top: 16px; }
+    .uflbl.who { color: var(--navy); }
+    .ufq { font-size: 19px; font-weight: 600; color: #6b7088; margin-top: 4px; white-space: nowrap; }
+    .uex { margin-top: 56px; font-size: 34px; font-weight: 700; line-height: 1.75; text-align: center; max-width: 1000px; }
+    .uex .sl:empty { opacity: 0; }
+    .ihbox { position: relative; width: 470px; height: 200px; }
+    .ihbox .lb, .ihbox .lg { position: absolute; inset: 0; padding: 30px 32px; font-size: 25px; font-weight: 600; line-height: 1.55; color: #6b7088; display: flex; align-items: center; }
+    .ihbox .lg { color: var(--navy); }
+    .sq { color: var(--navy); font-weight: 700; text-decoration: underline wavy var(--pink); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+    .gl { color: var(--pink); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -574,6 +625,7 @@ function check() {
 }
 btn.onclick = () => {
     if (btn.disabled) return;
+    if (mode === 'intro') { introNext(); return; }
     if (mode === 'check') check();
     else if (qi === TOTAL - 1) finish();
     else { qi++; render(); }
@@ -1042,6 +1094,68 @@ function dnd(pool, zones, onChange) {
     return { tile };
 }
 
+/* =========================================================
+   INTRO SEQUENCE (step through with Back and Next)
+   ========================================================= */
+const VB_TICK = `<svg viewBox="0 0 16 16"><path d="M3 8.5 L6.5 12 L13 4.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const VB_CROSS = `<svg viewBox="0 0 16 16"><path d="M4 4 L12 12 M12 4 L4 12" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+const icardH = (bad, good, lbl, isGood) => `<div class="icard ${isGood ? 'good' : 'bad'}"><div class="ibox ihbox"><div class="lb"><div>${bad}</div></div>${isGood ? `<div class="lg"><div>${good}</div></div>` : ''}</div>
+    <div class="iv"><span class="vb">${isGood ? VB_TICK : VB_CROSS}</span><span>${lbl}</span></div></div>`;
+const UF_COL = (k, lbl, q) => `<div class="ufcol"><span class="ufs ${k}"></span><div class="uflbl ${k}">${lbl}</div><div class="ufq">${q}</div></div>`;
+const INTRO = {
+    beats: [
+        { text: 'A user story sums up <b>who</b> needs something, <b>what</b> they need and <b>why</b>.',
+          html: `<div class="uf"><span class="ufx">As a</span>${UF_COL('who', 'Who', 'Who is using it?')}<span class="ufx">, I want</span>${UF_COL('what', 'What', 'What do they need to do?')}<span class="ufx">so that</span>${UF_COL('why', 'Why', 'Why does it matter to them?')}<span class="ufx">.</span></div>`,
+          async anim(bt) { for (const c of bt.querySelectorAll('.ufcol')) { await wait(450); c.classList.add('in'); } } },
+        { text: 'It keeps the team focused on a <b>real person</b> and <b>why it matters</b> to them.',
+          html: `<div class="uex"><span class="fx">As a</span> <span class="sl who"></span><span class="fx">,</span> <span class="fx">I want</span> <span class="sl what"></span> <span class="fx">so that</span> <span class="sl why"></span><span class="fx">.</span></div>`,
+          async anim(bt) {
+              const [a, b, c] = bt.querySelectorAll('.uex .sl');
+              await wait(500); await typeText(a, 'parent', 45); await typeText(b, 'to see the allergens on every product', 30); await typeText(c, 'I can pick a safe snack for my child', 30);
+          } },
+        { text: 'Describe the user\u2019s <b>goal</b>, not what the screen looks like.',
+          bad: 'As a parent, I want <span class="sq">to click a pink button at the top</span> to filter the menu so that I can find safe snacks.',
+          good: 'As a parent, I want <span class="gl">to easily filter the menu by allergen</span> so that I can find safe snacks.',
+          badLbl: 'Describes the screen', goodLbl: 'Describes the goal' }]
+};
+const backBtn = el('button', 'back', 'Back'); backBtn.hidden = true; btn.parentNode.insertBefore(backBtn, btn);
+let introStep = 0, introStage = null, introDots = [];
+function showIntro() {
+    mode = 'intro'; content.innerHTML = '';
+    counter.innerHTML = '<b>Intro</b>'; progress.style.width = '0%';
+    const wrap = el('div', 'intro');
+    const head = el('div', 'ihead', `<div class="idots">${INTRO.beats.map(() => '<span></span>').join('')}</div>`);
+    introStage = el('div', 'istage');
+    wrap.append(head, introStage); content.appendChild(wrap);
+    introDots = [...head.querySelectorAll('.idots span')];
+    btn.hidden = false; backBtn.hidden = false;
+    introGo(0);
+}
+function introGo(i) {
+    runId++;
+    const id = runId, B = INTRO.beats[i], last = i === INTRO.beats.length - 1;
+    introStep = i;
+    introDots.forEach((d, j) => d.classList.toggle('on', j <= i));
+    const bt = el('div', 'beat');
+    bt.innerHTML = `<div class="itext">${B.text}</div>` + (B.html !== undefined ? B.html : `<div class="ipair">${icardH(B.bad, '', B.badLbl, false)}${icardH(B.bad, B.good, B.goodLbl, true)}</div>`);
+    introStage.innerHTML = ''; introStage.appendChild(bt);
+    requestAnimationFrame(() => requestAnimationFrame(() => bt.classList.add('on')));
+    backBtn.disabled = i === 0;
+    btn.disabled = false; btn.textContent = last ? 'Start' : 'Next';
+    say(last ? 'Ready? Press <b>Start</b> to begin the questions.' : 'Press <b>Next</b> to continue.');
+    (async () => {
+        if (B.anim) { B.anim(bt); return; }
+        const [c1, c2] = bt.querySelectorAll('.icard');
+        await wait(350); c1.classList.add('in'); await wait(450); c1.classList.add('v');
+        await wait(500); c2.classList.add('in'); await wait(650); c2.classList.add('fix'); await wait(700); c2.classList.add('v');
+    })();
+}
+function introNext() {
+    if (introStep < INTRO.beats.length - 1) introGo(introStep + 1);
+    else { backBtn.hidden = true; qi = 0; render(); }
+}
+backBtn.onclick = () => { if (mode === 'intro' && introStep > 0) introGo(introStep - 1); };
+
 /* ---------- scale to window ---------- */
 function fit() {
     const st = $('#stage');
@@ -1055,7 +1169,7 @@ fit(); refreshCount();
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
     fit(); refreshCount();
     const pos = Buckles.getPos();
-    if (pos >= TOTAL) { qi = TOTAL - 1; finish(); } else { qi = Math.max(0, pos); render(); }
+    if (pos >= TOTAL) { qi = TOTAL - 1; finish(); } else if (pos > 0) { qi = pos; render(); } else showIntro();
 });
 </script>
 </body>
