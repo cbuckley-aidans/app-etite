@@ -188,6 +188,40 @@
     .award-text { font-family: var(--cond); font-size: 40px; font-weight: 900; color: var(--pink); text-transform: uppercase; letter-spacing: .04em; }
     .confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 29; }
 
+    /* intro */
+    .intro { display: flex; flex-direction: column; height: 100%; }
+    .idots { display: flex; gap: 8px; }
+    .idots span { width: 30px; height: 6px; border-radius: 3px; background: #d7dae2; transition: background-color .3s; }
+    .idots span.on { background: var(--pink); }
+    .ihead { display: flex; justify-content: center; }
+    .back { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: #fff; color: var(--navy);
+        border: 3px solid var(--navy); border-radius: 8px; padding: 9px 26px; cursor: pointer; flex-shrink: 0; }
+    .back[hidden] { display: none; }
+    .back:disabled { opacity: .3; cursor: default; }
+    .istage { position: relative; flex: 1; margin-top: 18px; }
+    .beat { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; opacity: 0; transition: opacity .45s; pointer-events: none; }
+    .beat.on { opacity: 1; }
+    .itext { font-size: 34px; font-weight: 700; line-height: 1.25; text-align: center; max-width: 1000px; transform: translateY(14px); transition: transform .6s var(--ease); }
+    .beat.on .itext { transform: none; }
+    .itext b { color: var(--pink); font-weight: 800; }
+    .ihero { margin-top: 20px; }
+    .ipair { display: flex; gap: 56px; margin-top: 24px; }
+    .icard { display: flex; flex-direction: column; align-items: center; gap: 12px; opacity: 0; transform: translateY(18px); transition: opacity .5s, transform .5s var(--ease); }
+    .icard.in { opacity: 1; transform: none; }
+    .ibox { border: 3px dashed #c3c6d0; border-radius: 10px; overflow: hidden; background: #fff; transition: border-color .5s, box-shadow .5s; }
+    .icard.good.fix .ibox { border-style: solid; border-color: var(--pink); }
+    .icard.good.v .ibox { box-shadow: 0 0 0 6px rgba(234,0,138,.15); }
+    .lb, .lg { transition: opacity .7s; }
+    .lg { opacity: 0; }
+    .icard.fix .lb { opacity: 0; }
+    .icard.fix .lg { opacity: 1; }
+    .iv { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; color: var(--navy); opacity: 0; transition: opacity .4s; }
+    .icard.v .iv { opacity: 1; }
+    .vb { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transform: scale(0); transition: transform .4s cubic-bezier(.3,1.6,.5,1); }
+    .icard.v .vb { transform: scale(1); }
+    .icard.bad .vb { background: var(--navy); }
+    .icard.good .vb { background: var(--pink); }
+    .vb svg { width: 16px; height: 16px; }
 </style>
 </head>
 <body>
@@ -583,6 +617,7 @@ function check() {
 }
 btn.onclick = () => {
     if (btn.disabled) return;
+    if (mode === 'intro') { introNext(); return; }
     if (mode === 'check') check();
     else if (qi === TOTAL - 1) finish();
     else { qi++; render(); }
@@ -844,6 +879,87 @@ const SCENES = {
     }
 };
 
+
+const INTRO = (() => {
+    const scr = xs => `${T(xs[0], 62, 'Science Fair', 30, 800, NV)}${bars(xs[1], 82, [260, 220], 7, 16, '#a3a8bc')}<rect x="${xs[2]}" y="116" width="200" height="60" rx="8" fill="#eef0f5"/>
+        <rect x="${xs[3]}" y="190" width="150" height="34" rx="17" fill="${PK}"/>${T(xs[3] + 75, 212, 'Enter now', 15, 700, '#fff', 'text-anchor="middle"')}`;
+    const ws = [300, 250, 320, 220, 280, 180];
+    const para = c => ws.map((w, i) => `<rect x="${c ? 220 - w / 2 : 60}" y="${46 + i * 28}" width="${w}" height="9" rx="4.5" fill="#a3a8bc"/>`).join('');
+    const rows = [['Notebook', '$4.50', 172], ['Calculator', '$129.00', 192], ['Pens', '$12.95', 126], ['Ruler', '$2.00', 130]];
+    const cart = good => rows.map(([n, p, x], i) => {
+        const y = 66 + i * 44, st = 'style="font-size:22px;font-weight:700;font-variant-numeric:tabular-nums"';
+        return T(60, y, n, 22, 600, NV) + (good ? `<text x="380" y="${y}" text-anchor="end" fill="${PK}" ${st}>${p}</text>` : `<text x="${x}" y="${y}" fill="${PK}" ${st}>${p}</text>`)
+            + `<line x1="60" x2="380" y1="${y + 14}" y2="${y + 14}" stroke="#e3e5ec" stroke-width="2"/>`;
+    }).join('');
+    const HB = [[260, 560, NV], [180, 420, '#a3a8bc'], [220, 680, '#a3a8bc'], [140, 510, '#a3a8bc'], [200, 600, PK]];
+    return {
+        title: 'Alignment',
+        beats: [
+            { text: 'Alignment is about <b>lining things up</b> so a screen looks organised.',
+              hero: HB.map(([w, x, c], i) => `<rect class="hb" x="${x}" y="${28 + i * 48}" width="${w}" height="28" rx="${i === 4 ? 14 : 6}" fill="${c}"/>`).join('')
+                  + `<line class="hl" x1="438" x2="438" y1="16" y2="16" stroke="${PK}" stroke-width="4" stroke-dasharray="10 8" stroke-linecap="round"/>` },
+            { text: 'Line parts up along a shared edge.',
+              bad: scr([120, 60, 170, 100]), good: scr([60, 60, 60, 60]) + `<line x1="50" x2="50" y1="28" y2="230" stroke="${PK}" stroke-width="3" stroke-dasharray="7 6"/>`,
+              badLbl: 'Every part starts somewhere different', goodLbl: 'Everything shares one edge' },
+            { text: 'Left-align longer text so every line starts in the same place.',
+              bad: para(true), good: para(false), badLbl: 'Every line starts in a different place', goodLbl: 'Every line starts on the same edge' },
+            { text: 'Line up numbers and lists so they are quick to scan.',
+              bad: cart(false), good: cart(true), badLbl: 'Prices wobble, so they\u2019re hard to compare', goodLbl: 'The decimal points line up' }],
+        async heroAnim(svg) {
+            const bs = [...svg.querySelectorAll('.hb')], hl = svg.querySelector('.hl');
+            await play(1100, k => bs.forEach((b, i) => { const t = Math.max(0, Math.min(1, (k * 1100 - i * 110) / 650)); b.setAttribute('x', (HB[i][1] + (446 - HB[i][1]) * easeInOut(t)).toFixed(1)); }));
+            await play(600, k => hl.setAttribute('y2', (16 + 248 * easeOut(k)).toFixed(1)));
+        }
+    };
+})();
+
+/* =========================================================
+   INTRO SEQUENCE (step through with Back and Next)
+   ========================================================= */
+const VB_TICK = `<svg viewBox="0 0 16 16"><path d="M3 8.5 L6.5 12 L13 4.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const VB_CROSS = `<svg viewBox="0 0 16 16"><path d="M4 4 L12 12 M12 4 L4 12" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+const icard = (bad, good, lbl, isGood) => `<div class="icard ${isGood ? 'good' : 'bad'}"><div class="ibox"><svg viewBox="0 0 440 240" width="440" height="240"><g class="lb">${bad}</g>${isGood ? `<g class="lg">${good}</g>` : ''}</svg></div>
+    <div class="iv"><span class="vb">${isGood ? VB_TICK : VB_CROSS}</span><span>${lbl}</span></div></div>`;
+const backBtn = el('button', 'back', 'Back'); backBtn.hidden = true; btn.parentNode.insertBefore(backBtn, btn);
+let introStep = 0, introStage = null, introDots = [];
+function showIntro() {
+    mode = 'intro'; content.innerHTML = '';
+    counter.innerHTML = '<b>Intro</b>'; progress.style.width = '0%';
+    const wrap = el('div', 'intro');
+    const head = el('div', 'ihead', `<div class="idots">${INTRO.beats.map(() => '<span></span>').join('')}</div>`);
+    introStage = el('div', 'istage');
+    wrap.append(head, introStage); content.appendChild(wrap);
+    introDots = [...head.querySelectorAll('.idots span')];
+    btn.hidden = false; backBtn.hidden = false;
+    introGo(0);
+}
+function introGo(i) {
+    runId++;
+    const id = runId, B = INTRO.beats[i], last = i === INTRO.beats.length - 1;
+    introStep = i;
+    introDots.forEach((d, j) => d.classList.toggle('on', j <= i));
+    const bt = el('div', 'beat');
+    bt.innerHTML = `<div class="itext">${B.text}</div>` + (B.hero !== undefined
+        ? `<div class="ihero"><svg viewBox="0 0 1152 280" width="1152" height="280">${B.hero}</svg></div>`
+        : `<div class="ipair">${icard(B.bad, '', B.badLbl, false)}${icard(B.bad, B.good, B.goodLbl, true)}</div>`);
+    introStage.innerHTML = ''; introStage.appendChild(bt);
+    requestAnimationFrame(() => requestAnimationFrame(() => bt.classList.add('on')));
+    backBtn.disabled = i === 0;
+    btn.disabled = false; btn.textContent = last ? 'Start' : 'Next';
+    say(last ? 'Ready? Press <b>Start</b> to begin the questions.' : 'Press <b>Next</b> to continue.');
+    (async () => {
+        if (B.hero !== undefined) { await wait(500); if (id === runId) INTRO.heroAnim(bt.querySelector('svg')); return; }
+        const [c1, c2] = bt.querySelectorAll('.icard');
+        await wait(350); c1.classList.add('in'); await wait(450); c1.classList.add('v');
+        await wait(500); c2.classList.add('in'); await wait(550); c2.classList.add('fix'); await wait(700); c2.classList.add('v');
+    })();
+}
+function introNext() {
+    if (introStep < INTRO.beats.length - 1) introGo(introStep + 1);
+    else { backBtn.hidden = true; qi = 0; render(); }
+}
+backBtn.onclick = () => { if (mode === 'intro' && introStep > 0) introGo(introStep - 1); };
+
 /* ---------- scale to window ---------- */
 function fit() {
     const st = $('#stage');
@@ -857,7 +973,7 @@ fit();
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
     fit(); refreshCount();
     const pos = Buckles.getPos();
-    if (pos >= TOTAL) finish(); else { qi = Math.max(0, pos); render(); }
+    if (pos >= TOTAL) finish(); else if (pos > 0) { qi = pos; render(); } else showIntro();
 });
 </script>
 </body>

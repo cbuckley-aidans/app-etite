@@ -228,6 +228,40 @@
     .opts.icons .opt .l { position: absolute; left: 14px; top: 14px; }
     .tcol { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
 
+    /* intro */
+    .intro { display: flex; flex-direction: column; height: 100%; }
+    .idots { display: flex; gap: 8px; }
+    .idots span { width: 30px; height: 6px; border-radius: 3px; background: #d7dae2; transition: background-color .3s; }
+    .idots span.on { background: var(--pink); }
+    .ihead { display: flex; justify-content: center; }
+    .back { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: #fff; color: var(--navy);
+        border: 3px solid var(--navy); border-radius: 8px; padding: 9px 26px; cursor: pointer; flex-shrink: 0; }
+    .back[hidden] { display: none; }
+    .back:disabled { opacity: .3; cursor: default; }
+    .istage { position: relative; flex: 1; margin-top: 18px; }
+    .beat { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; opacity: 0; transition: opacity .45s; pointer-events: none; }
+    .beat.on { opacity: 1; }
+    .itext { font-size: 34px; font-weight: 700; line-height: 1.25; text-align: center; max-width: 1000px; transform: translateY(14px); transition: transform .6s var(--ease); }
+    .beat.on .itext { transform: none; }
+    .itext b { color: var(--pink); font-weight: 800; }
+    .ihero { margin-top: 20px; }
+    .ipair { display: flex; gap: 56px; margin-top: 24px; }
+    .icard { display: flex; flex-direction: column; align-items: center; gap: 12px; opacity: 0; transform: translateY(18px); transition: opacity .5s, transform .5s var(--ease); }
+    .icard.in { opacity: 1; transform: none; }
+    .ibox { border: 3px dashed #c3c6d0; border-radius: 10px; overflow: hidden; background: #fff; transition: border-color .5s, box-shadow .5s; }
+    .icard.good.fix .ibox { border-style: solid; border-color: var(--pink); }
+    .icard.good.v .ibox { box-shadow: 0 0 0 6px rgba(234,0,138,.15); }
+    .lb, .lg { transition: opacity .7s; }
+    .lg { opacity: 0; }
+    .icard.fix .lb { opacity: 0; }
+    .icard.fix .lg { opacity: 1; }
+    .iv { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; color: var(--navy); opacity: 0; transition: opacity .4s; }
+    .icard.v .iv { opacity: 1; }
+    .vb { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transform: scale(0); transition: transform .4s cubic-bezier(.3,1.6,.5,1); }
+    .icard.v .vb { transform: scale(1); }
+    .icard.bad .vb { background: var(--navy); }
+    .icard.good .vb { background: var(--pink); }
+    .vb svg { width: 16px; height: 16px; }
 </style>
 </head>
 <body>
@@ -616,6 +650,7 @@ function check() {
 }
 btn.onclick = () => {
     if (btn.disabled) return;
+    if (mode === 'intro') { introNext(); return; }
     if (mode === 'check') check();
     else if (qi === TOTAL - 1) finish();
     else { qi++; render(); }
@@ -923,6 +958,103 @@ function dnd(pool, zones, onChange) {
 }
 
 
+
+const INTRO = (() => {
+    const PURP = '#7b3fe4', GRN = '#2a9d4b', ORG = '#f28c28';
+    const mini = (x, o, ff = '') => `<rect x="${x}" y="30" width="110" height="180" rx="14" fill="#fff" stroke="${NV}" stroke-width="3"/><rect x="${x + 12}" y="44" width="86" height="18" rx="5" fill="#eef0f5"/>
+        ${bars(x + 12, 76, [80, 60, 72], 6, 14, '#c3c6d0')}<rect x="${x + 15}" y="160" width="80" height="28" rx="${o.rx}" fill="${o.f}" stroke="${o.s}" stroke-width="${o.sw}"/>
+        <text x="${x + 55}" y="179" text-anchor="middle" fill="${o.tc}" style="${ff}font-size:13px;font-weight:700">Next</text>`;
+    const PILL = { f: PK, s: PK, sw: 0, rx: 14, tc: '#fff' };
+    const P = {
+        home: '<path d="M8 24 L24 10 L40 24 V40 H8Z"/><path d="M20 40 V30 H28 V40"/>', search: '<circle cx="21" cy="21" r="11"/><path d="M29 29 L40 40"/>',
+        heart: '<path d="M24 40 C10 30 6 22 10 15 C14 9 21 10 24 16 C27 10 34 9 38 15 C42 22 38 30 24 40Z"/>', user: '<circle cx="24" cy="16" r="8"/><path d="M8 42 C8 29 40 29 40 42"/>' };
+    const icons = st => ['home', 'search', 'heart', 'user'].map((n, i) => {
+        const o = st[i], paint = o.fill ? `fill="${o.fill}" stroke="${o.fill}" stroke-width="1.5"` : `fill="none" stroke="${NV}" stroke-width="${o.sw}" stroke-linecap="round" stroke-linejoin="round"`;
+        return `<g transform="translate(${46 + i * 92} 84) scale(1.5)" ${paint}>${P[n]}</g>`;
+    }).join('');
+    const card = (x, v) => {
+        let s = `<rect x="${x}" y="28" width="120" height="186" rx="12" fill="#fff" stroke="#dfe2ea" stroke-width="2"/>`;
+        const img = y => `<rect x="${x + 12}" y="${y}" width="96" height="64" rx="7" fill="#eef0f5"/><circle cx="${x + 60}" cy="${y + 32}" r="16" fill="#f7a8d3" stroke="${NV}" stroke-width="2.5"/>`;
+        const txt = y => `<rect x="${x + 12}" y="${y}" width="80" height="8" rx="4" fill="${NV}"/><rect x="${x + 12}" y="${y + 16}" width="44" height="8" rx="4" fill="${PK}"/>`;
+        const btn = (y, sq) => `<rect x="${x + 12}" y="${y}" width="60" height="22" rx="${sq ? 2 : 11}" fill="${sq ? PK : NV}"/>`;
+        if (v === 0) s += img(40) + txt(118) + btn(178);
+        if (v === 1) s += txt(44) + btn(78, true) + img(134);
+        if (v === 2) s += btn(42) + img(76) + `<rect x="${x + 12}" y="160" width="60" height="8" rx="4" fill="${PK}"/><rect x="${x + 12}" y="178" width="92" height="8" rx="4" fill="${NV}"/>`;
+        return s;
+    };
+    const HS = [
+        `<circle r="34" fill="${GRN}"/>`, `<rect x="-32" y="-32" width="64" height="64" fill="${ORG}"/>`, `<path d="M0 -36 L36 30 H-36Z" fill="${PURP}"/>`,
+        `<rect x="-32" y="-32" width="64" height="64" rx="16" fill="${PK}"/>`, `<rect x="-26" y="-26" width="52" height="52" fill="${NV}" transform="rotate(45)"/>`];
+    return {
+        title: 'Repetition',
+        beats: [
+            { text: 'Repetition is about <b>reusing the same styles</b> so an app feels like one product.',
+              hero: HS.map((h, i) => `<g transform="translate(${296 + i * 140} 140)"><g class="hf">${h}</g><g class="ht" opacity="0"><rect x="-32" y="-32" width="64" height="64" rx="16" fill="${PK}"/></g></g>`).join('') },
+            { text: 'Repeat the same button style on every screen.',
+              bad: mini(30, { f: GRN, s: GRN, sw: 0, rx: 2, tc: '#fff' }) + mini(165, { f: '#fff', s: NV, sw: 2.5, rx: 8, tc: NV }) + mini(300, { f: ORG, s: ORG, sw: 0, rx: 14, tc: '#fff' }, 'font-family:Georgia,serif;'),
+              good: mini(30, PILL) + mini(165, PILL) + mini(300, PILL), badLbl: 'Every screen uses a different button', goodLbl: 'One button style, repeated' },
+            { text: 'Use one matching set of icons.',
+              bad: icons([{ fill: NV }, { sw: 1.5 }, { fill: PK }, { sw: 5 }]), good: icons([{ sw: 3 }, { sw: 3 }, { sw: 3 }, { sw: 3 }]), badLbl: 'Mixed icon styles', goodLbl: 'One matching set' },
+            { text: 'Repeat layouts so users know where to look.',
+              bad: card(20, 0) + card(160, 1) + card(300, 2), good: card(20, 0) + card(160, 0) + card(300, 0), badLbl: 'Every card is laid out differently', goodLbl: 'Same layout, easy to scan' }],
+        async heroAnim(svg) {
+            const f = [...svg.querySelectorAll('.hf')], t = [...svg.querySelectorAll('.ht')];
+            await play(1700, k => f.forEach((g, i) => {
+                const p = easeInOut(Math.max(0, Math.min(1, (k * 1700 - i * 220) / 700)));
+                g.setAttribute('opacity', (1 - p).toFixed(2)); g.setAttribute('transform', `scale(${(1 - .3 * p).toFixed(3)})`);
+                t[i].setAttribute('opacity', p.toFixed(2)); t[i].setAttribute('transform', `scale(${(.7 + .3 * p).toFixed(3)})`);
+            }));
+        }
+    };
+})();
+
+/* =========================================================
+   INTRO SEQUENCE (step through with Back and Next)
+   ========================================================= */
+const VB_TICK = `<svg viewBox="0 0 16 16"><path d="M3 8.5 L6.5 12 L13 4.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const VB_CROSS = `<svg viewBox="0 0 16 16"><path d="M4 4 L12 12 M12 4 L4 12" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+const icard = (bad, good, lbl, isGood) => `<div class="icard ${isGood ? 'good' : 'bad'}"><div class="ibox"><svg viewBox="0 0 440 240" width="440" height="240"><g class="lb">${bad}</g>${isGood ? `<g class="lg">${good}</g>` : ''}</svg></div>
+    <div class="iv"><span class="vb">${isGood ? VB_TICK : VB_CROSS}</span><span>${lbl}</span></div></div>`;
+const backBtn = el('button', 'back', 'Back'); backBtn.hidden = true; btn.parentNode.insertBefore(backBtn, btn);
+let introStep = 0, introStage = null, introDots = [];
+function showIntro() {
+    mode = 'intro'; content.innerHTML = '';
+    counter.innerHTML = '<b>Intro</b>'; progress.style.width = '0%';
+    const wrap = el('div', 'intro');
+    const head = el('div', 'ihead', `<div class="idots">${INTRO.beats.map(() => '<span></span>').join('')}</div>`);
+    introStage = el('div', 'istage');
+    wrap.append(head, introStage); content.appendChild(wrap);
+    introDots = [...head.querySelectorAll('.idots span')];
+    btn.hidden = false; backBtn.hidden = false;
+    introGo(0);
+}
+function introGo(i) {
+    runId++;
+    const id = runId, B = INTRO.beats[i], last = i === INTRO.beats.length - 1;
+    introStep = i;
+    introDots.forEach((d, j) => d.classList.toggle('on', j <= i));
+    const bt = el('div', 'beat');
+    bt.innerHTML = `<div class="itext">${B.text}</div>` + (B.hero !== undefined
+        ? `<div class="ihero"><svg viewBox="0 0 1152 280" width="1152" height="280">${B.hero}</svg></div>`
+        : `<div class="ipair">${icard(B.bad, '', B.badLbl, false)}${icard(B.bad, B.good, B.goodLbl, true)}</div>`);
+    introStage.innerHTML = ''; introStage.appendChild(bt);
+    requestAnimationFrame(() => requestAnimationFrame(() => bt.classList.add('on')));
+    backBtn.disabled = i === 0;
+    btn.disabled = false; btn.textContent = last ? 'Start' : 'Next';
+    say(last ? 'Ready? Press <b>Start</b> to begin the questions.' : 'Press <b>Next</b> to continue.');
+    (async () => {
+        if (B.hero !== undefined) { await wait(500); if (id === runId) INTRO.heroAnim(bt.querySelector('svg')); return; }
+        const [c1, c2] = bt.querySelectorAll('.icard');
+        await wait(350); c1.classList.add('in'); await wait(450); c1.classList.add('v');
+        await wait(500); c2.classList.add('in'); await wait(550); c2.classList.add('fix'); await wait(700); c2.classList.add('v');
+    })();
+}
+function introNext() {
+    if (introStep < INTRO.beats.length - 1) introGo(introStep + 1);
+    else { backBtn.hidden = true; qi = 0; render(); }
+}
+backBtn.onclick = () => { if (mode === 'intro' && introStep > 0) introGo(introStep - 1); };
+
 /* ---------- scale to window ---------- */
 function fit() {
     const st = $('#stage');
@@ -936,7 +1068,7 @@ fit();
 Promise.all(['Great Vibes', 'UnifrakturMaguntia', 'Monoton'].map(f => document.fonts ? document.fonts.load(`20px '${f}'`).catch(() => {}) : 0)).then(() => document.fonts ? document.fonts.ready : 0).then(() => {
     fit(); refreshCount();
     const pos = Buckles.getPos();
-    if (pos >= TOTAL) finish(); else { qi = Math.max(0, pos); render(); }
+    if (pos >= TOTAL) finish(); else if (pos > 0) { qi = pos; render(); } else showIntro();
 });
 </script>
 </body>
