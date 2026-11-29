@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alignment: Checking for Understanding</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%231b1f45"/><path d="M15 31 L27 43 L49 19" fill="none" stroke="%23ea008a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="12" y="52" width="40" height="5" rx="2.5" fill="%23fff" opacity=".25"/><rect x="12" y="52" width="26" height="5" rx="2.5" fill="%23fff"/></svg>'>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+
+    :root {
+        --navy: #1b1f45;
+        --pink: #ea008a;
+        --mid-grey: #9a9a9a;
+        --light-grey: #e8e8e8;
+        --blank: #f0f3f6;
+        --tint: #e9ecf5;
+        --cond: 'Barlow Condensed', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --ease: cubic-bezier(.2,.8,.2,1);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #eaeaea; color: var(--navy);
+        display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-user-select: none; user-select: none; }
+    .stage { width: 1280px; height: 720px; background: #fff; border-top: 6px solid var(--navy); position: relative; padding: 36px 64px 0; flex-shrink: 0; overflow: hidden; transform-origin: center; }
+    .top { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4px solid var(--navy); padding-bottom: 12px; }
+    .sheet-title { font-family: var(--cond); font-size: 44px; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; margin: 0; line-height: 1; }
+    .sheet-title span { color: var(--pink); }
+    .counter { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; color: var(--mid-grey); text-transform: uppercase; }
+    .counter b { color: var(--navy); }
+    .content { position: absolute; left: 64px; right: 64px; top: 124px; bottom: 108px; }
+    .caption { position: absolute; left: 64px; right: 64px; bottom: 28px; min-height: 60px; display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 500; line-height: 1.32; }
+    .caption::before { content: ''; width: 10px; height: 10px; background: var(--pink); flex-shrink: 0; }
+    .caption .txt { flex: 1; }
+    .caption b { color: var(--pink); font-weight: 800; }
+    .caption b.no { color: var(--navy); }
+    .caption .in { animation: capIn .45s var(--ease); display: block; }
+    @keyframes capIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .progress { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--pink); width: 0; transition: width .6s var(--ease); }
+
+    .next { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: var(--pink); color: #fff;
+        border: none; border-radius: 8px; padding: 12px 30px; cursor: pointer; flex-shrink: 0; }
+    .next[hidden] { display: none; }
+    .next:disabled { background: #c3c6d0; cursor: default; }
+    button:focus-visible, [tabindex]:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+    .next:focus-visible { outline-color: var(--navy); }
+    .pop-in { animation: capIn .45s var(--ease); }
+    @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+    /* question frame */
+    .q { display: flex; flex-direction: column; height: 100%; }
+    .qhead { display: flex; align-items: center; gap: 18px; }
+    .qtitle { font-size: 40px; font-weight: 800; line-height: 1.15; }
+    .tchip { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--pink); border: 3px solid var(--pink); border-radius: 6px; padding: 3px 12px 2px; }
+    .sctag { margin-left: auto; font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--navy); box-shadow: inset 0 0 0 3px var(--navy); border-radius: 6px; padding: 6px 12px 5px; line-height: 1; }
+    .prompt { font-size: 28px; font-weight: 600; margin-top: 6px; line-height: 1.3; }
+    .body { flex: 1; min-height: 0; margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 30px; }
+    .body.stack { flex-direction: column; gap: 28px; }
+    .center { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
+    .dlbl { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); }
+
+    svg { overflow: visible; display: block; }
+    svg text { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    .leg { font-size: 18px; font-weight: 600; fill: #6b7088; }
+    .spd { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; fill: var(--mid-grey); }
+
+    /* multiple choice */
+    .opts { display: grid; gap: 10px; }
+    .col .opt { font-size: 23px; padding: 9px 18px; }
+    .opts.g2 { grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; }
+    .opt { display: flex; align-items: center; gap: 16px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; padding: 12px 20px;
+        font-family: inherit; font-size: 25px; font-weight: 600; color: var(--navy); text-align: left; line-height: 1.25; cursor: pointer;
+        transition: background-color .2s, border-color .2s, color .2s, opacity .2s; }
+    .opts.g2 .opt { min-height: 104px; font-size: 28px; font-weight: 700; padding: 16px 24px; }
+    .opt .l { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 24px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; transition: background-color .2s, color .2s; }
+    .opt:hover:not(:disabled) { background: #f6f7fb; }
+    .opt.sel { background: var(--tint); }
+    .opt.sel .l { background: var(--pink); }
+    .opt.right, .opt.right:hover { background: var(--pink); border-color: var(--pink); color: #fff; opacity: 1; }
+    .opt.right .l { background: #fff; color: var(--pink); }
+    .opt.wrong { border-style: dashed; opacity: .5; animation: shake .4s; cursor: default; }
+    .opt:disabled { cursor: default; }
+    .pred .opts { width: 380px; }
+    .pred .opt { min-height: 76px; font-size: 26px; font-weight: 700; padding: 10px 18px; }
+    .pred.txt .opt { min-height: 0; font-size: 22px; padding: 10px 16px; }
+
+    /* picture choices */
+    .pgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; width: 100%; }
+    .pcard { position: relative; border: 3px solid var(--navy); border-radius: 8px; background: #fff; padding: 16px 6px 12px; cursor: pointer;
+        display: flex; flex-direction: column; align-items: center; gap: 8px; font-family: inherit; color: var(--navy); transition: background-color .2s, border-color .2s, opacity .2s; }
+    .pcard .l { position: absolute; left: 10px; top: 10px; width: 38px; height: 38px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 23px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; transition: background-color .2s; z-index: 2; }
+    .pcard .cap { font-size: 22px; font-weight: 700; line-height: 1.2; text-align: center; }
+    .pcard:hover:not(:disabled) { background: #f6f7fb; }
+    .pcard.sel { background: var(--tint); }
+    .pcard.sel .l { background: var(--pink); }
+    .pcard.right, .pcard.right:hover { border-color: var(--pink); background: #fff; box-shadow: 0 0 0 5px rgba(234,0,138,.18); opacity: 1; }
+    .pcard.right .l { background: var(--pink); }
+    .pcard.wrong { border-style: dashed; opacity: .45; animation: shake .4s; cursor: default; }
+    .pcard:disabled { cursor: default; }
+    .pcard.pad { padding-top: 56px; }
+
+    /* quote */
+    .quote { border-left: 8px solid var(--pink); padding: 4px 0 4px 20px; font-size: 25px; font-weight: 600; font-style: italic; line-height: 1.3; margin-bottom: 14px; }
+    .col { display: flex; flex-direction: column; }
+
+    /* scenes */
+    .scene { position: relative; border: 3px solid var(--navy); border-radius: 8px; overflow: hidden; flex-shrink: 0; background: #fff; }
+    .scene > svg { overflow: hidden; }
+    .replay { position: absolute; right: 12px; top: 12px; display: flex; align-items: center; gap: 6px; font-family: var(--cond); font-size: 19px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        background: #fff; color: var(--navy); border: 3px solid var(--navy); border-radius: 6px; padding: 5px 12px 4px 9px; cursor: pointer; }
+    .replay svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .replay:hover { background: var(--blank); }
+
+    /* hotspots */
+    .spotwrap { position: relative; width: 240px; height: 370px; margin-left: 70px; flex-shrink: 0; }
+    .hot { position: absolute; background: transparent; border: 3px dashed transparent; border-radius: 12px; cursor: pointer; padding: 0; font-family: inherit; transition: border-color .2s, background-color .2s, box-shadow .2s; }
+    .hot .l { position: absolute; left: -66px; top: 50%; margin-top: -20px; width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 24px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; transition: background-color .2s; }
+    .hot .l::after { content: ''; position: absolute; left: 40px; top: 18px; width: 22px; height: 3px; background: #c3c6d0; }
+    .hot:hover:not(:disabled) { border-color: #c3c6d0; }
+    .hot.sel { border-color: var(--pink); border-style: solid; background: rgba(234,0,138,.06); }
+    .hot.sel .l { background: var(--pink); }
+    .hot.right, .hot.right:hover { border: 4px solid var(--pink); box-shadow: 0 0 0 5px rgba(234,0,138,.18); }
+    .hot.right .l { background: var(--pink); }
+    .hot.wrong { cursor: default; }
+    .hot.wrong .l { background: #fff; color: var(--navy); border: 3px dashed var(--navy); animation: shake .4s; }
+    .hot:disabled { cursor: default; }
+
+    /* fix it */
+    .tpanel { width: 480px; display: flex; flex-direction: column; gap: 24px; }
+    .trow { display: flex; flex-direction: column; gap: 8px; }
+    .seg { display: flex; border: 3px solid var(--navy); border-radius: 8px; overflow: hidden; }
+    .seg button { flex: 1; font-family: inherit; font-size: 20px; font-weight: 700; color: var(--navy); background: #fff; border: none; padding: 12px 6px; cursor: pointer; transition: background-color .2s, color .2s; }
+    .seg button + button { border-left: 3px solid var(--navy); }
+    .seg button:hover:not(:disabled):not(.on) { background: #f6f7fb; }
+    .seg button.on { background: var(--navy); color: #fff; }
+    .seg button:disabled { cursor: default; }
+    .tpanel.done .seg { border-color: var(--pink); }
+    .tpanel.done .seg button + button { border-left-color: var(--pink); }
+    .tpanel.done .seg button.on { background: var(--pink); }
+    .tphone { flex-shrink: 0; }
+    .hot.nl.wrong { border: 3px dashed #9aa0b4; animation: shake .4s; }
+    .opt .gl { flex-shrink: 0; width: 34px; height: 26px; }
+    .opt .gl rect { fill: var(--navy); }
+    .opt.right .gl rect { fill: #fff; }
+
+    /* drag to align */
+    .lineup { flex-shrink: 0; }
+    .dg { cursor: grab; outline: none; touch-action: none; }
+    .dg .hit { fill: transparent; stroke: transparent; stroke-width: 2.5; stroke-dasharray: 6 5; transition: stroke .2s; }
+    .dg:hover .hit, .dg:focus-visible .hit { stroke: #b5b9c6; }
+    .dg.drag { cursor: grabbing; }
+    .dg.drag .hit, .dg.snap .hit { stroke: var(--pink); }
+    .lineup.done .dg { cursor: default; }
+    .lineup.done .dg .hit { stroke: transparent; }
+    .lside { width: 380px; display: flex; flex-direction: column; gap: 14px; font-size: 22px; font-weight: 600; line-height: 1.35; }
+    .lside .dlbl { margin-bottom: -4px; }
+    .tphone .e { transition: none; }
+    .tphone.ready .e { transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+
+
+    /* end */
+    .scorecard { border: 3px solid var(--pink); border-radius: 8px; padding: 22px 60px 26px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .scorecard .big { font-family: var(--cond); font-size: 96px; font-weight: 900; color: var(--pink); line-height: 1; margin-top: 8px; }
+    .scorecard .dlbl { margin-top: 8px; }
+    .scorecard .sub { margin-top: 22px; }
+    .dots { display: flex; gap: 8px; justify-content: center; margin-top: 22px; }
+    .dots span { width: 34px; height: 34px; border-radius: 6px; border: 3px solid var(--navy); font-family: var(--cond); font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .dots span.y { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .again { margin-top: 26px; font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        background: #fff; color: var(--navy); border: 3px solid var(--navy); border-radius: 8px; padding: 8px 22px; cursor: pointer; }
+
+    /* buckles */
+    .hright { display: flex; align-items: flex-end; gap: 28px; }
+    .bcount { display: flex; align-items: center; gap: 10px; }
+    .counter-icon { width: 34px; height: 34px; display: block; }
+    .bcount .num { font-family: var(--cond); font-size: 34px; font-weight: 900; line-height: 1; }
+    .bcount .lbl { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); }
+    .done-buckle { width: 90px; height: 90px; }
+    .award { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.8); opacity: 0; pointer-events: none; z-index: 30;
+        background: #fff; border: 3px solid var(--pink); border-radius: 12px; padding: 24px 40px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+        box-shadow: 0 20px 50px rgba(27,31,69,.25); transition: opacity .3s, transform .35s var(--ease); }
+    .award.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .award.hide { opacity: 0; transform: translate(-50%, -60%) scale(.95); }
+    .award-img { width: 140px; height: auto; }
+    .award-text { font-family: var(--cond); font-size: 40px; font-weight: 900; color: var(--pink); text-transform: uppercase; letter-spacing: .04em; }
+    .confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 29; }
+
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+    <div class="top">
+        <h1 class="sheet-title">Checking <span>alignment</span></h1>
+        <div class="hright">
+            <div class="counter" id="counter"></div>
+            <div class="bcount" title="Buckles earned">
+                <img src="buckle.svg" alt="" class="counter-icon" onerror="this.style.visibility='hidden'">
+                <div class="num" id="buckleCount">0</div>
+                <div class="lbl">Buckles</div>
+            </div>
+        </div>
+    </div>
+    <div class="content" id="content"></div>
+    <div class="caption"><div class="txt" id="cap"></div><button class="next" id="next" hidden>Check</button></div>
+    <div class="progress" id="progress"></div>
+</div>
+
+<div class="award" id="award" role="status" aria-live="polite">
+    <img src="penguin-with-buckle.svg" alt="" class="award-img" onerror="this.style.display='none'">
+    <div class="award-text" id="awardText">+1 Buckle!</div>
+</div>
+
+<script>
+
+const $ = s => document.querySelector(s);
+const content = $('#content'), cap = $('#cap'), btn = $('#next'), counter = $('#counter'), progress = $('#progress');
+const PK = '#ea008a', NV = '#1b1f45', GR = '#c9ccd6', LT = '#f0f3f6';
+let scaleK = 1;
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+function say(html) { cap.innerHTML = `<span class="in">${html}</span>`; }
+
+/* ---------- animation helpers ---------- */
+let runId = 0;
+const easeOut = t => 1 - (1 - t) * (1 - t), easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function play(dur, step, guard) {
+    const id = runId, ok = guard || (() => id === runId);
+    return new Promise(res => {
+        const st = performance.now();
+        const f = n => { if (!ok()) return; const t = Math.min(1, (n - st) / dur); step(t); if (t < 1) requestAnimationFrame(f); else res(); };
+        requestAnimationFrame(f);
+    });
+}
+function wait(ms) { const id = runId; return new Promise(r => setTimeout(() => { if (id === runId) r(); }, ms)); }
+const replayIcon = `<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>`;
+
+/* ---------- colour maths (WCAG contrast ratio) ---------- */
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgb2hex = a => '#' + a.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, t) => { const A = hex2rgb(a), B = hex2rgb(b); return rgb2hex(A.map((v, i) => v + (B[i] - v) * t)); };
+const lum = h => { const [r, g, b] = hex2rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+
+/* ---------- phone mock-ups (150 x 270) ---------- */
+const FRAME = `<rect x="2" y="2" width="146" height="266" rx="20" fill="#fff" stroke="${NV}" stroke-width="4"/><rect x="58" y="11" width="34" height="6" rx="3" fill="${NV}"/>`;
+const phone = (inner, w = 165) => `<svg viewBox="0 0 150 270" width="${w}" height="${Math.round(w * 1.8)}">${FRAME}${inner}</svg>`;
+const bars = (x, y, ws, h, gap, c) => ws.map((w, i) => `<rect x="${x}" y="${y + i * gap}" width="${w}" height="${h}" rx="${h / 2}" fill="${c}"/>`).join('');
+const T = (x, y, txt, size, weight, fill, extra = '') => `<text x="${x}" y="${y}" fill="${fill}" style="font-size:${size}px;font-weight:${weight}" ${extra}>${txt}</text>`;
+
+
+const TX = (p, y, txt, size, weight, fill, extra = '') => p === 'c' ? T(75, y, txt, size, weight, fill, `text-anchor="middle" ${extra}`) : p === 'r' ? T(130, y, txt, size, weight, fill, `text-anchor="end" ${extra}`) : T(p, y, txt, size, weight, fill, extra);
+const X = (p, w) => p === 'c' ? 75 - w / 2 : p === 'r' ? 130 - w : p;
+
+/* profile screens */
+function profile(v) {
+    const P = {
+        a: { av: 'c', name: 20, handle: 20, bio: 36, chips: 'c', btn: 'r', bw: 70 },
+        b: { av: 20, name: 20, handle: 20, bio: 20, chips: 20, btn: 20, bw: 110 },
+        c: { av: 20, name: 'c', handle: 'c', bio: 'r', chips: 20, btn: 'c', bw: 70 },
+        d: { av: 25, name: 20, handle: 24, bio: 27, chips: 16, btn: 23, bw: 104 }
+    }[v];
+    const ax = X(P.av, 36) + 18;
+    let s = `<circle cx="${ax}" cy="46" r="18" fill="#f7a8d3"/><circle cx="${ax}" cy="41" r="6.5" fill="${NV}"/><path d="M${ax - 11} 60 a11 9 0 0 1 22 0z" fill="${NV}"/>`;
+    s += TX(P.name, 84, 'Ruby Chen', 14, 800, NV) + TX(P.handle, 100, '@rubycodes', 11, 500, '#6b7088');
+    [94, 86, 62].forEach((w, i) => s += `<rect x="${X(P.bio, w)}" y="${114 + i * 12}" width="${w}" height="5" rx="2.5" fill="#a3a8bc"/>`);
+    const cx = X(P.chips, 104);
+    [['12 posts', 0], ['48 likes', 56]].forEach(([t, o]) => s += `<rect x="${cx + o}" y="152" width="48" height="24" rx="12" fill="#eef0f5"/>${T(cx + o + 24, 168, t, 10, 700, NV, 'text-anchor="middle"')}`);
+    const bx = X(P.btn, P.bw);
+    s += `<rect x="${bx}" y="200" width="${P.bw}" height="30" rx="8" fill="${PK}"/>${T(bx + P.bw / 2, 220, 'Follow', 13, 700, '#fff', 'text-anchor="middle"')}`;
+    return phone(s);
+}
+
+/* sign-up forms */
+function form(v) {
+    const labels = ['Name', 'Email', 'Password', 'Year level'];
+    let s = T(20, 48, 'Join the club', 15, 800, NV);
+    if (v === 'a') {
+        const fx = [52, 54, 72, 72];
+        labels.forEach((l, i) => { const y = 64 + i * 40; s += T(20, y + 15, l, 10, 700, NV) + `<rect x="${fx[i]}" y="${y}" width="${130 - fx[i]}" height="22" rx="5" fill="#fff" stroke="#c9ccd6" stroke-width="2"/>`; });
+        s += `<rect x="20" y="226" width="110" height="24" rx="7" fill="${PK}"/>${T(75, 242, 'Sign up', 11, 700, '#fff', 'text-anchor="middle"')}`;
+        return phone(s);
+    }
+    const ws = [110, 80, 96, 60];
+    labels.forEach((l, i) => {
+        const y = 62 + i * 42;
+        s += v === 'd' ? T(130, y, l, 10, 700, NV, 'text-anchor="end"') : T(20, y, l, 10, 700, NV);
+        const w = v === 'c' ? ws[i] : 110, x = v === 'c' ? 75 - w / 2 : 20;
+        s += `<rect x="${x}" y="${y + 6}" width="${w}" height="22" rx="5" fill="#fff" stroke="#c9ccd6" stroke-width="2"/>`;
+    });
+    s += `<rect x="20" y="230" width="110" height="24" rx="7" fill="${PK}"/>${T(75, 246, 'Sign up', 11, 700, '#fff', 'text-anchor="middle"')}`;
+    return phone(s);
+}
+
+/* settings rows: icon vs label */
+function rowsPic(v) {
+    const cys = { a: [13, 13, 13], b: [28, 28, 28], c: [43, 43, 43], d: [28, 14, 42] }[v];
+    let s = '';
+    ['Wi-Fi', 'Sound', 'Battery'].forEach((n, i) => {
+        const t = 10 + i * 58, cy = t + cys[i];
+        s += `<circle cx="34" cy="${cy}" r="13" fill="${NV}"/><circle cx="34" cy="${cy}" r="4.5" fill="#fff"/>${T(60, t + 35, n, 20, 700, NV)}
+            <rect x="166" y="${t + 17}" width="40" height="22" rx="11" fill="${PK}"/><circle cx="195" cy="${t + 28}" r="8" fill="#fff"/>`;
+        if (i < 2) s += `<line x1="14" x2="216" y1="${t + 56}" y2="${t + 56}" stroke="#e3e5ec" stroke-width="2"/>`;
+    });
+    return `<svg viewBox="0 0 230 186" width="230" height="186">${s}</svg>`;
+}
+
+/* shopping cart prices */
+function cart(v) {
+    const items = [['Notebook', '$4.50', 92], ['Pens', '$12.95', 59], ['Calculator', '$129.00', 109], ['Ruler', '$2.00', 67]];
+    const price = (p, y, nx, w, extra = '') => {
+        const st = `style="font-size:15px;font-weight:${w};font-variant-numeric:tabular-nums"`;
+        if (v === 'a') return `<text x="148" y="${y}" fill="${NV}" ${st}>${p}</text>`;
+        if (v === 'b') return `<text x="214" y="${y}" fill="${NV}" text-anchor="end" ${st}>${p}</text>`;
+        if (v === 'c') return `<text x="178" y="${y}" fill="${NV}" text-anchor="middle" ${st}>${p}</text>`;
+        return `<text x="${nx}" y="${y}" fill="${NV}" ${st}>${p}</text>`;
+    };
+    let s = T(16, 30, 'Cart', 18, 800, NV);
+    items.forEach(([n, p, nx], i) => { const y = 66 + i * 30; s += T(16, y, n, 15, 600, NV) + price(p, y, nx, 600) + `<line x1="16" x2="214" y1="${y + 11}" y2="${y + 11}" stroke="#e3e5ec" stroke-width="1.5"/>`; });
+    s += T(16, 194, 'Total', 15, 800, NV) + price('$148.45', 194, 70, 800);
+    return `<svg viewBox="0 0 230 210" width="230" height="210">${s}</svg>`;
+}
+
+/* side scenes */
+function zoeSide() {
+    return `<svg viewBox="0 0 250 330" width="250" height="330"><g transform="translate(35 3) scale(1.2)">${FRAME}
+        <g class="mv keep">${T(0, 52, 'Book Club', 18, 800, NV)}</g>
+        ${[104, 86, 98, 58].map((w, i) => `<g class="mv"><rect x="0" y="${66 + i * 11}" width="${w}" height="5" rx="2.5" fill="#a3a8bc"/></g>`).join('')}
+        ${['Wonder', 'Holes', 'Matilda', 'The Hobbit'].map((t, i) => `<g class="mv"><rect x="0" y="${124 + i * 24}" width="10" height="13" rx="2" fill="${i % 2 ? PK : NV}"/>${T(16, 135 + i * 24, t, 12, 700, NV)}</g>`).join('')}
+        <g class="mv keep"><rect x="0" y="226" width="76" height="28" rx="8" fill="${PK}"/>${T(38, 245, 'Join now', 12, 700, '#fff', 'text-anchor="middle"')}</g>
+    </g></svg>`;
+}
+function zoeMount(sc) {
+    sc.querySelectorAll('.mv').forEach(g => { const bb = g.getBBox(); g._bb = bb; g._x = 75 - bb.width / 2 - bb.x; g.setAttribute('transform', `translate(${g._x.toFixed(1)} 0)`); });
+}
+function zoeAfter(sc) {
+    const gs = [...sc.querySelectorAll('.mv:not(.keep)')];
+    gs.forEach(g => g._to = 20 - g._bb.x);
+    play(1000, k => { const e = easeInOut(k); gs.forEach(g => g.setAttribute('transform', `translate(${(g._x + (g._to - g._x) * e).toFixed(1)} 0)`)); });
+}
+
+const EDGES = [18, 30, 44, 60];
+function countSide() {
+    return `<svg viewBox="0 0 250 330" width="250" height="330"><g transform="translate(35 3) scale(1.2)">${FRAME}
+        ${T(18, 48, 'Today', 16, 800, NV)}${T(44, 92, '21\u00b0', 40, 800, PK)}
+        <rect x="30" y="106" width="100" height="40" rx="8" fill="#eef0f5"/><circle cx="110" cy="126" r="9" fill="#f5e663" stroke="${NV}" stroke-width="2"/>
+        ${T(18, 176, 'Mon 22\u00b0', 13, 700, NV)}${T(60, 198, 'Tue 19\u00b0', 13, 700, NV)}${T(18, 220, 'Wed 24\u00b0', 13, 700, NV)}
+        <rect x="30" y="232" width="100" height="24" rx="7" fill="${NV}"/>${T(80, 248, 'See radar', 11, 700, '#fff', 'text-anchor="middle"')}
+        <g class="lines">${EDGES.map(x => `<line x1="${x}" x2="${x}" y1="26" y2="26" stroke="${PK}" stroke-width="2" stroke-dasharray="4 3"/>`).join('')}</g>
+    </g></svg>`;
+}
+async function countAfter(sc) {
+    const ls = [...sc.querySelectorAll('.lines line')];
+    for (const l of ls) { await play(420, k => l.setAttribute('y2', (26 + 236 * easeOut(k)).toFixed(1))); }
+}
+
+/* home screen grid */
+const GRID = (() => {
+    const cols = [30, 78, 126, 174], rows = [56, 116, 176, 236], off = 9, pal = [NV, PK, '#9aa0b4', '#3a3f6b', '#f7a8d3', '#c3c6d0'];
+    const icons = [];
+    rows.forEach((y, r) => cols.forEach((x, c) => { const i = r * 4 + c; icons.push({ x, y, dx: i === off ? 7 : 0, dy: i === off ? 5 : 0, c: pal[(i * 5 + r) % 6], g: (i + r) % 4 }); }));
+    return { icons, off, cols, rows, pal };
+})();
+function glyphIcon(g, light) {
+    const c = light ? NV : '#fff';
+    return [`<circle cx="18" cy="18" r="8" fill="${c}"/>`, `<rect x="11" y="11" width="14" height="14" rx="2" fill="${c}"/>`,
+        `<path d="M18 9 L27 26 H9Z" fill="${c}"/>`, `<rect x="10" y="12" width="16" height="4" rx="2" fill="${c}"/><rect x="10" y="20" width="11" height="4" rx="2" fill="${c}"/>`][g];
+}
+function iconG(ic, extra = '') {
+    const light = ic.c === '#f7a8d3' || ic.c === '#c3c6d0';
+    return `<g transform="translate(${ic.x + ic.dx} ${ic.y + ic.dy})" ${extra}><rect width="36" height="36" rx="9" fill="${ic.c}"/>${glyphIcon(ic.g, light)}<rect x="5" y="44" width="26" height="5" rx="2.5" fill="#c3c6d0"/></g>`;
+}
+function homeSVG() {
+    let s = `<svg viewBox="0 0 240 370" width="240" height="370"><rect x="2" y="2" width="236" height="366" rx="28" fill="#fff" stroke="${NV}" stroke-width="4"/><rect x="94" y="13" width="52" height="8" rx="4" fill="${NV}"/>
+        ${T(30, 42, '9:41', 12, 700, NV)}<g class="guides" opacity="0">`;
+    GRID.cols.forEach(x => s += `<line x1="${x}" x2="${x}" y1="44" y2="292" stroke="${PK}" stroke-width="1.5" stroke-dasharray="4 3"/>`);
+    GRID.rows.forEach(y => s += `<line x1="20" x2="220" y1="${y}" y2="${y}" stroke="${PK}" stroke-width="1.5" stroke-dasharray="4 3"/>`);
+    s += `</g>`;
+    GRID.icons.forEach((ic, i) => s += iconG(ic, i === GRID.off ? 'class="stray"' : ''));
+    s += `<rect x="16" y="302" width="208" height="52" rx="16" fill="#eef0f5"/>`;
+    GRID.cols.forEach((x, i) => s += `<rect x="${x + 2}" y="312" width="32" height="32" rx="8" fill="${GRID.pal[(i * 2 + 1) % 6]}"/>`);
+    return s + '</svg>';
+}
+
+/* event card for the fix-it question */
+const EVENT = phone(`<rect x="18" y="28" width="114" height="64" rx="8" fill="${NV}"/><circle cx="75" cy="60" r="16" fill="${PK}"/><path d="M70 52 L83 60 L70 68Z" fill="#fff"/>
+    <g class="e" data-k="0">${T(0, 118, 'Movie night', 17, 800, NV)}</g>
+    ${['Friday at 6 pm', 'School hall', 'Bring a cushion!'].map((t, i) => `<g class="e" data-k="1">${T(0, 140 + i * 16, t, 12, 500, '#5a5f7a')}</g>`).join('')}
+    <g class="e" data-k="2"><rect x="0" y="192" width="64" height="26" rx="7" fill="${PK}"/>${T(32, 209, 'RSVP', 12, 700, '#fff', 'text-anchor="middle"')}</g>`, 200);
+
+const alignGlyph = m => {
+    const ws = [30, 20, 26, 14];
+    return `<svg class="gl" viewBox="0 0 34 26">${ws.map((w, i) => `<rect x="${m === 'l' ? 2 : m === 'c' ? 17 - w / 2 : 32 - w}" y="${2 + i * 6.3}" width="${w}" height="3.6" rx="1.8"/>`).join('')}</svg>`;
+};
+
+/* =========================================================
+   QUESTIONS
+   ========================================================= */
+const QS = [
+    { kind: 'mcpic', title: 'Tidy profile', sc: 'Edges', prompt: 'Which profile screen looks the most organised?',
+      opts: [
+        { s: profile('a'), hint: 'The picture, name, bio and button each start in a different place, so the eye jumps around.' },
+        { s: profile('b'), hint: '' },
+        { s: profile('c'), hint: 'This screen mixes left, centre and right, so nothing lines up with anything else.' },
+        { s: profile('d'), hint: 'Everything is roughly on the left, but each part starts in a slightly different spot. Look closely at the left edges.' }],
+      answer: 1, msg: 'Every part starts on the same left edge, so the screen looks calm and is easy to scan.' },
+
+    { kind: 'lineup', title: 'Line it up', sc: 'Edges', prompt: 'This poster screen looks messy. Line every part up with the heading.',
+      edge: 24, anchor: T(24, 62, 'Science Fair', 26, 800, NV),
+      parts: [
+        { name: 'Date', start: 52, svg: T(0, 90, 'Friday 9 am, Hall B', 15, 600, '#5a5f7a') },
+        { name: 'Photo', start: 40, svg: `<rect x="0" y="106" width="160" height="92" rx="10" fill="#eef0f5"/><path d="M14 186 L60 128 L84 158 L104 140 L146 186Z" fill="${NV}"/><circle cx="124" cy="128" r="12" fill="${PK}"/>` },
+        { name: 'Description', start: 14, svg: bars(0, 216, [168, 150, 162, 104], 6, 14, '#a3a8bc') },
+        { name: 'Button', start: 58, svg: `<rect x="0" y="292" width="140" height="42" rx="10" fill="${PK}"/>${T(70, 319, 'Enter now', 16, 700, '#fff', 'text-anchor="middle"')}` }],
+      msg: 'Everything now shares one invisible line down the left side. That shared edge is what makes a screen look planned.' },
+
+    { kind: 'side', title: 'Count the edges', sc: 'Edges', prompt: 'How many different left edges does this weather screen use?',
+      side: countSide, after: countAfter,
+      opts: [
+        { t: '1 edge', hint: 'Look at where the title, temperature, card, days and button each start. They don\u2019t all start in the same place.' },
+        { t: '2 edges', hint: 'There are more than two. Check where the temperature and Tuesday start.' },
+        { t: '3 edges', hint: 'Close! Check the temperature, the card and Tuesday. Do any two of them start in the same place?' },
+        { t: '4 edges', hint: '' }],
+      answer: 3, msg: 'Four different edges make the screen look messy. Lining everything up on one edge would tidy it.' },
+
+    { kind: 'gridspot', title: 'Out of line', sc: 'Grid', prompt: 'One app icon on this home screen is out of line. Tap it.',
+      opts: GRID.icons.map((_, i) => ({ t: `Icon ${i + 1}`, hint: i === GRID.off ? '' : 'That icon lines up with the others in its row and column. Look for one that sits slightly off the grid.' })),
+      answer: GRID.off, msg: 'Even a few pixels out of line catches the eye. Icons look tidy when they sit on a grid.' },
+
+    { kind: 'alignpick', title: 'Read the article', sc: 'Text', prompt: 'Which alignment makes this news article easiest to read?',
+      heading: 'Robotics team wins state final', start: 'c',
+      lines: ['Our Year 8 robotics team took first place at the', 'state final on Saturday. Their robot sorted', 'recycling faster than any other team, and the', 'judges praised its clever gripper design. The', 'team now heads to the national finals in March.'],
+      opts: [
+        { m: 'c', t: 'Centred', hint: 'Each line starts in a different place, so your eye has to hunt for the start of every line.' },
+        { m: 'r', t: 'Right', hint: 'The left edge is ragged, so finding the start of each new line is slow.' },
+        { m: 'l', t: 'Left', hint: '' }],
+      answer: 2, msg: 'Long text is easiest to read with a straight left edge, so every line starts in the same place.' },
+
+    { kind: 'watchmc', scene: 'scan', txt: true, title: 'Scan the list', sc: 'Text', prompt: 'The pink dots show where your eyes go. Which list is quicker to scan, and why?',
+      instr: 'Watch the pink dots, choose an answer, then press <b>Check</b>.',
+      opts: [
+        { t: 'List 1, because every name starts on the same edge', hint: '' },
+        { t: 'List 2, because the names are balanced in the middle', hint: 'Balanced looks neat, but your eye has to jump to a new starting spot for every name.' },
+        { t: 'List 1, because its names are shorter', hint: 'Both lists have exactly the same names. Only the alignment is different.' },
+        { t: 'They are both the same speed', hint: 'Watch the pink dots again. One path zigzags and takes longer.' }],
+      answer: 0, msg: 'When every line starts on one edge, your eye moves straight down instead of zigzagging.' },
+
+    { kind: 'mc', title: 'Centre stage', sc: 'Text', prompt: 'Ella is designing a cinema app. Which part could she centre?',
+      opts: [
+        { t: 'The short movie title on the poster screen', hint: '' },
+        { t: 'The long plot summary', hint: 'A long summary is hard to read when every line starts in a different place.' },
+        { t: 'The list of session times', hint: 'Times are easier to scan and compare when they line up on one edge.' },
+        { t: 'The ticket terms and conditions', hint: 'Lots of small text needs a straight left edge so each line is easy to find.' }],
+      answer: 0, msg: 'Centring suits short, single items like a title. Longer text and lists read better on a shared left edge.' },
+
+    { kind: 'side', title: 'Zoe\u2019s centred app', sc: 'Text', prompt: 'Zoe is designing a book club app. Is she right?',
+      quote: '\u201cI\u2019ll centre everything on my app so it looks balanced.\u201d', side: zoeSide, mount: zoeMount, after: zoeAfter,
+      opts: [
+        { t: 'Yes. Centring always looks the most professional.', hint: 'Centring can look good for short items, but lists and paragraphs get ragged edges on both sides.' },
+        { t: 'Yes. Centred text is the easiest to read.', hint: 'Centred lines all start in different places, which makes longer text slower to read.' },
+        { t: 'Partly. Centre the title, but line up lists and text on the left.', hint: '' },
+        { t: 'No. Nothing in an app should ever be centred.', hint: 'Short titles and single buttons can look great centred. The problem is centring everything.' }],
+      answer: 2, msg: 'Short, single items can be centred. Lists and paragraphs are easier to read on a shared left edge.' },
+
+    { kind: 'mcpic', title: 'Sign-up form', sc: 'Edges', prompt: 'Which sign-up form is the quickest to fill in?',
+      opts: [
+        { s: form('a'), hint: 'Each label is a different length, so every box starts in a different place.' },
+        { s: form('c'), hint: 'The labels start on the left, but the boxes are centred and different widths, so the edges don\u2019t match.' },
+        { s: form('d'), hint: 'The labels sit on the right while the boxes start on the left, so the eye jumps across for every field.' },
+        { s: form('b'), hint: '' }],
+      answer: 3, msg: 'Labels and boxes share one left edge, so your eye moves straight down the form.' },
+
+    { kind: 'mcpic', pad: true, title: 'Icons and labels', sc: 'Rows', prompt: 'Which settings list lines up its icons and labels best?',
+      opts: [
+        { s: rowsPic('a'), hint: 'The icons sit higher than the words, so each row looks lopsided.' },
+        { s: rowsPic('d'), hint: 'Each row lines up differently, so the list looks uneven.' },
+        { s: rowsPic('b'), hint: '' },
+        { s: rowsPic('c'), hint: 'The icons sit lower than the words, so each row looks lopsided.' }],
+      answer: 2, msg: 'Each icon is centred on its label and switch, so every row sits on one tidy line.' },
+
+    { kind: 'mcpic', pad: true, title: 'Compare the prices', sc: 'Numbers', prompt: 'Which shopping cart makes the prices easiest to compare?',
+      opts: [
+        { s: cart('a'), hint: 'The prices start in the same place, but the decimal points don\u2019t line up, so amounts are hard to compare.' },
+        { s: cart('d'), hint: 'Each price starts at a different place, so your eye has to zigzag across.' },
+        { s: cart('c'), hint: 'Centred prices wobble left and right, so the digits don\u2019t line up.' },
+        { s: cart('b'), hint: '' }],
+      answer: 3, msg: 'Right-aligned prices line up their decimal points, so bigger amounts are easy to spot.' },
+
+    { kind: 'tweak', title: 'Fix the event card', sc: 'Edges', prompt: 'The parts of this event card don\u2019t line up. Change them so the card looks tidy.',
+      svg: EVENT, L: 18, C: 75, R: 132, start: [1, 2, 0],
+      controls: [{ label: 'Title' }, { label: 'Details' }, { label: 'Button' }].map(c => ({ ...c, opts: ['Left', 'Centre', 'Right'] })),
+      verify: st => st[0] !== st[1] || st[1] !== st[2] ? 'The title, details and button use different alignments, so nothing lines up. Make them match.'
+          : st[0] === 2 ? 'Everything matches, but right-aligned text has a ragged left edge, so each line is slow to find. Try left or centre.' : null,
+      msg: 'When every part shares the same alignment, the card looks tidy and is quick to read.' }
+];
+
+const TOTAL = QS.length;
+const CHIP = { mc: 'Multiple choice', mcpic: 'Multiple choice', side: 'Multiple choice', lineup: 'Drag to align', gridspot: 'Tap the problem', alignpick: 'Try and choose', watchmc: 'Watch and choose', tweak: 'Fix it' };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ========================== Buckles (localStorage) ======================= */
+const PAGE_ID = 'carp-alignment-cfu';
+QS.forEach(q => { q.id = q.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); q.buckles = 1; });
+const Buckles = {
+    key: 'buckles-shared',
+    posKey: 'pos-' + PAGE_ID,
+    ns(id) { return PAGE_ID + ':' + id; },
+    load() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { return {}; } },
+    save(d) { try { localStorage.setItem(this.key, JSON.stringify(d)); } catch (e) {} },
+    isDone(id) { return !!this.load()[this.ns(id)]; },
+    award(id, n) { const d = this.load(); const k = this.ns(id); if (!d[k]) { d[k] = n; this.save(d); } },
+    total() { return Object.values(this.load()).reduce((a, b) => a + b, 0); },
+    setPos(i) { try { localStorage.setItem(this.posKey, String(i)); } catch (e) {} },
+    getPos() { try { const v = parseInt(localStorage.getItem(this.posKey), 10); return isNaN(v) ? 0 : v; } catch (e) { return 0; } }
+};
+function refreshCount() { $('#buckleCount').textContent = Buckles.total(); }
+function celebrate(n) {
+    const a = $('#award');
+    $('#awardText').textContent = '+' + n + ' Buckle' + (n > 1 ? 's' : '') + '!';
+    a.classList.remove('hide'); a.classList.add('show');
+    burstConfetti();
+    setTimeout(() => { a.classList.remove('show'); a.classList.add('hide'); setTimeout(() => a.classList.remove('hide'), 360); }, 1100);
+}
+function burstConfetti() {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'confetti-canvas';
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d'), dpr = window.devicePixelRatio || 1;
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+    const colors = ['#ea008a', '#1b1f45', '#f7a8d4', '#c3c6d0'], cx = innerWidth / 2, cy = innerHeight / 2, parts = [];
+    for (let i = 0; i < 150; i++) {
+        const angle = Math.random() * Math.PI * 2, speed = 4 + Math.random() * 10;
+        parts.push({ x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 4, size: 5 + Math.random() * 7,
+            color: colors[Math.floor(Math.random() * colors.length)], rot: Math.random() * Math.PI, vrot: (Math.random() - .5) * .3, life: 0 });
+    }
+    const gravity = 0.22, drag = 0.992; let frame = 0;
+    (function tick() {
+        frame++;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        parts.forEach(p => {
+            p.vx *= drag; p.vy = p.vy * drag + gravity; p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.life++;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.max(0, 1 - p.life / 95);
+            ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
+        });
+        if (frame < 95) requestAnimationFrame(tick); else canvas.remove();
+    })();
+}
+
+/* ---------- flow ---------- */
+let qi = 0, firstTry = [], tries = 0, mode = 'check', cur = null;
+function render() {
+    runId++;
+    content.innerHTML = ''; tries = 0; mode = 'check';
+    const q = QS[qi];
+    counter.innerHTML = `Question <b>${qi + 1}</b> / ${TOTAL}`;
+    Buckles.setPos(qi);
+    progress.style.width = (qi / TOTAL * 100) + '%';
+    const wrap = el('div', 'q');
+    wrap.appendChild(el('div', 'qhead', `<div class="qtitle">${q.title}</div><div class="tchip">${CHIP[q.kind]}</div><div class="sctag">${q.sc}</div>`));
+    wrap.appendChild(el('div', 'prompt', q.prompt));
+    const body = el('div', 'body'); wrap.appendChild(body); content.appendChild(wrap);
+    cur = KINDS[q.kind](q, body);
+    say(Buckles.isDone(q.id) ? `${cur.instr} You\u2019ve already earned this buckle.` : cur.instr);
+    btn.hidden = false; btn.textContent = 'Check';
+    refresh();
+}
+function refresh() { if (mode === 'check') btn.disabled = !cur.ready(); }
+function check() {
+    tries++;
+    const r = cur.check();
+    if (r.ok) {
+        if (tries === 1) firstTry[qi] = true;
+        { const q = QS[qi]; if (!Buckles.isDone(q.id)) { Buckles.award(q.id, q.buckles); refreshCount(); celebrate(q.buckles); } }
+        say(`<b>Correct.</b> ${QS[qi].msg}`);
+        mode = 'next'; btn.disabled = false; btn.textContent = qi === TOTAL - 1 ? 'Finish' : 'Next';
+        btn.classList.remove('pop-in'); void btn.offsetWidth; btn.classList.add('pop-in');
+        if (cur.done) cur.done();
+    } else {
+        say(`<b class="no">Not quite.</b> ${r.hint}`);
+        refresh();
+    }
+}
+btn.onclick = () => {
+    if (btn.disabled) return;
+    if (mode === 'check') check();
+    else if (qi === TOTAL - 1) finish();
+    else { qi++; render(); }
+};
+function finish() {
+    runId++;
+    content.innerHTML = '';
+    btn.hidden = true;
+    counter.innerHTML = '<b>Complete</b>';
+    progress.style.width = '100%';
+    const n = firstTry.filter(Boolean).length;
+    Buckles.setPos(TOTAL);
+    say('Take a screenshot of this screen and paste it into Stile as evidence of your work.');
+    const c = el('div', 'center');
+    const dots = QS.map((_, i) => `<span class="${firstTry[i] ? 'y' : ''}">${i + 1}</span>`).join('');
+    const earned = QS.filter(q => Buckles.isDone(q.id)).length;
+    const card = el('div', 'scorecard pop-in', `<img src="buckle.svg" alt="" class="done-buckle" onerror="this.style.display='none'"><div class="big">${earned} / ${TOTAL}</div><div class="dlbl">Buckles earned</div>
+        <div class="dlbl sub">Correct on the first try: ${n} / ${TOTAL}</div><div class="dots">${dots}</div>`);
+    const again = el('button', 'again', 'Start again');
+    again.onclick = () => { qi = 0; firstTry = []; Buckles.setPos(0); render(); };
+    c.append(card, again); content.appendChild(c);
+}
+
+/* ---------- multiple choice core ---------- */
+function mcCore(els, q, extra = {}) {
+    let sel = null;
+    els.forEach((b, i) => b.onclick = () => {
+        if (mode !== 'check' || b.classList.contains('wrong')) return;
+        els.forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = i; refresh();
+    });
+    return {
+        instr: extra.instr || 'Choose an answer, then press <b>Check</b>.',
+        ready: () => sel !== null,
+        check() {
+            const b = els[sel];
+            b.classList.remove('sel');
+            if (sel === q.answer) { b.classList.add('right'); els.forEach(x => x.disabled = true); return { ok: true }; }
+            b.classList.add('wrong'); b.disabled = true;
+            const h = q.opts[sel].hint; sel = null; return { ok: false, hint: h };
+        },
+        done: extra.done
+    };
+}
+const L = 'ABCD';
+
+const KINDS = {
+    mc(q, body) {
+        const g = el('div', 'opts g2');
+        const els = q.opts.map((o, i) => { const b = el('button', 'opt', `<span class="l">${L[i]}</span><span>${o.t}</span>`); g.appendChild(b); return b; });
+        body.appendChild(g);
+        return mcCore(els, q);
+    },
+
+    mcpic(q, body) {
+        const g = el('div', 'pgrid');
+        const els = q.opts.map((o, i) => { const b = el('button', 'pcard' + (q.pad ? ' pad' : ''), `<span class="l">${L[i]}</span>${o.s}${o.t ? `<span class="cap">${o.t}</span>` : ''}`); g.appendChild(b); return b; });
+        body.appendChild(g);
+        return mcCore(els, q);
+    },
+
+    side(q, body) {
+        const sc = el('div', 'scene'); sc.innerHTML = q.side();
+        const col = el('div', 'col'); col.style.flex = '1';
+        if (q.quote) col.appendChild(el('div', 'quote', q.quote));
+        const g = el('div', 'opts');
+        const els = q.opts.map((o, i) => { const b = el('button', 'opt', `<span class="l">${L[i]}</span><span>${o.t}</span>`); g.appendChild(b); return b; });
+        col.appendChild(g); body.append(sc, col);
+        if (q.mount) q.mount(sc);
+        return mcCore(els, q, { done: () => q.after && q.after(sc) });
+    },
+
+    /* drag parts sideways until they share an edge */
+    lineup(q, body) {
+        const wrap = el('div', 'lineup');
+        wrap.innerHTML = `<svg viewBox="0 0 220 380" width="220" height="380"><rect x="2" y="2" width="216" height="376" rx="26" fill="#fff" stroke="${NV}" stroke-width="4"/><rect x="88" y="12" width="44" height="7" rx="3.5" fill="${NV}"/>
+            <line class="guide" x1="${q.edge}" x2="${q.edge}" y1="30" y2="352" stroke="${PK}" stroke-width="2.5" stroke-dasharray="6 5" opacity="0"/>
+            ${q.anchor}
+            ${q.parts.map((p, i) => `<g class="dg" data-i="${i}" tabindex="0" aria-label="${p.name}. Use the left and right arrow keys to move it."><rect class="hit" rx="6"/><g class="ct">${p.svg}</g></g>`).join('')}
+            <line class="gfull" x1="${q.edge}" x2="${q.edge}" y1="30" y2="30" stroke="${PK}" stroke-width="3" stroke-linecap="round" opacity="0"/></svg>`;
+        const side = el('div', 'lside', `<div class="dlbl">How to</div><div>Drag each part left or right.</div><div>A pink line appears when a part lines up with the heading.</div>`);
+        body.append(wrap, side);
+        const svg = wrap.querySelector('svg'), guide = svg.querySelector('.guide'), gfull = svg.querySelector('.gfull');
+        let moved = false;
+        const parts = [...svg.querySelectorAll('.dg')].map((g, i) => {
+            const bb = g.querySelector('.ct').getBBox(), hit = g.querySelector('.hit');
+            hit.setAttribute('x', bb.x - 6); hit.setAttribute('y', bb.y - 6); hit.setAttribute('width', bb.width + 12); hit.setAttribute('height', bb.height + 12);
+            return { g, x: q.parts[i].start, ox: bb.x, w: bb.width };
+        });
+        const isOn = P => Math.abs(P.x + P.ox - q.edge) < .5;
+        const setX = (P, x) => {
+            const left = Math.max(12, Math.min(208 - P.w, x + P.ox));
+            P.x = Math.abs(left - q.edge) < 7 ? q.edge - P.ox : left - P.ox;
+            P.g.setAttribute('transform', `translate(${P.x.toFixed(1)} 0)`);
+            P.g.classList.toggle('snap', isOn(P));
+        };
+        parts.forEach(P => {
+            setX(P, P.x);
+            P.g.addEventListener('pointerdown', e => {
+                if (mode !== 'check' || e.button > 0) return;
+                e.preventDefault(); P.g.setPointerCapture(e.pointerId); P.g.focus({ preventScroll: true });
+                const sx = e.clientX, x0 = P.x; P.g.classList.add('drag');
+                const mv = ev => { setX(P, x0 + (ev.clientX - sx) / scaleK); guide.setAttribute('opacity', isOn(P) ? 1 : 0); };
+                const up = () => {
+                    P.g.removeEventListener('pointermove', mv); P.g.removeEventListener('pointerup', up); P.g.removeEventListener('pointercancel', up);
+                    P.g.classList.remove('drag'); guide.setAttribute('opacity', 0); moved = true; refresh();
+                };
+                P.g.addEventListener('pointermove', mv); P.g.addEventListener('pointerup', up); P.g.addEventListener('pointercancel', up);
+            });
+            P.g.addEventListener('keydown', e => {
+                if (mode !== 'check' || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+                e.preventDefault(); setX(P, P.x + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 10 : 2)); moved = true; refresh();
+            });
+        });
+        return {
+            instr: 'Drag the parts until they line up with the heading, then press <b>Check</b>.',
+            ready: () => moved,
+            check() {
+                const off = parts.filter(P => !isOn(P)).length;
+                if (!off) { wrap.classList.add('done'); return { ok: true }; }
+                moved = false;
+                return { ok: false, hint: off === 1 ? 'One part still doesn\u2019t line up with the heading. Drag it until its pink outline appears.' : `${off} parts still don\u2019t line up with the heading. Drag each one until its pink outline appears.` };
+            },
+            done() { parts.forEach(P => P.g.classList.remove('snap')); gfull.setAttribute('opacity', 1); play(800, k => gfull.setAttribute('y2', (30 + 322 * easeInOut(k)).toFixed(1))); }
+        };
+    },
+
+    /* tap the icon that is off the grid */
+    gridspot(q, body) {
+        const w = el('div', 'spotwrap'); w.style.marginLeft = '0'; w.innerHTML = homeSVG();
+        const els = GRID.icons.map((ic, i) => {
+            const b = el('button', 'hot nl');
+            Object.assign(b.style, { left: (ic.x + ic.dx - 6) + 'px', top: (ic.y + ic.dy - 6) + 'px', width: '48px', height: '60px' });
+            b.setAttribute('aria-label', q.opts[i].t); w.appendChild(b); return b;
+        });
+        body.appendChild(w);
+        return mcCore(els, q, {
+            instr: 'Tap the icon that is out of line, then press <b>Check</b>.',
+            done: async () => {
+                const gd = w.querySelector('.guides'), st = w.querySelector('.stray'), ic = GRID.icons[GRID.off], b = els[GRID.off];
+                await play(500, k => gd.setAttribute('opacity', k));
+                await play(700, k => {
+                    const e = easeInOut(k), dx = ic.dx * (1 - e), dy = ic.dy * (1 - e);
+                    st.setAttribute('transform', `translate(${ic.x + dx} ${ic.y + dy})`);
+                    b.style.left = (ic.x + dx - 6) + 'px'; b.style.top = (ic.y + dy - 6) + 'px';
+                });
+            }
+        });
+    },
+
+    /* preview text alignment on an article */
+    alignpick(q, body) {
+        body.classList.add('pred');
+        const sc = el('div', 'scene');
+        sc.innerHTML = `<svg viewBox="0 0 640 330" width="634" height="327"><rect width="640" height="330" fill="#fff"/>
+            <rect width="640" height="62" fill="#eef0f5"/><rect x="24" y="17" width="28" height="28" rx="6" fill="${PK}"/>${T(64, 39, 'School News', 22, 800, NV)}
+            <g fill="${NV}"><rect x="586" y="22" width="26" height="4" rx="2"/><rect x="586" y="30" width="26" height="4" rx="2"/><rect x="586" y="38" width="26" height="4" rx="2"/></g>
+            <text class="al" y="112" fill="${NV}" style="font-size:28px;font-weight:800">${q.heading}</text>
+            ${q.lines.map((l, i) => `<text class="al" y="${154 + i * 30}" fill="#3a3f5c" style="font-size:21px;font-weight:500">${l}</text>`).join('')}
+            ${T(32, 310, 'Tap an option to preview it.', 17, 600, '#6b7088', 'class="note"')}</svg>`;
+        const g = el('div', 'opts');
+        const els = q.opts.map((o, i) => { const b = el('button', 'opt', `<span class="l">${L[i]}</span>${alignGlyph(o.m)}<span>${o.t}</span>`); g.appendChild(b); return b; });
+        body.append(sc, g);
+        const ts = [...sc.querySelectorAll('.al')], ws = ts.map(t => t.getComputedTextLength()), note = sc.querySelector('.note');
+        const tx = (m, w) => m === 'l' ? 32 : m === 'c' ? 320 - w / 2 : 608 - w;
+        let curM = q.start, tok = 0;
+        ts.forEach((t, i) => t.setAttribute('x', tx(curM, ws[i]).toFixed(1)));
+        const show = m => {
+            const from = curM, my = ++tok, rid = runId; curM = m;
+            play(500, k => { const e = easeInOut(k); ts.forEach((t, i) => t.setAttribute('x', (tx(from, ws[i]) + (tx(m, ws[i]) - tx(from, ws[i])) * e).toFixed(1))); }, () => my === tok && rid === runId);
+        };
+        els.forEach((b, i) => b.addEventListener('click', () => { if (mode === 'check' && !b.classList.contains('wrong')) show(q.opts[i].m); }));
+        return mcCore(els, q, {
+            instr: 'Tap each option to preview the article, then press <b>Check</b>.',
+            done: () => { show('l'); note.textContent = 'Every line starts at the same edge.'; note.setAttribute('fill', PK); }
+        });
+    },
+
+    watchmc(q, body) {
+        body.classList.add('pred'); if (q.txt) body.classList.add('txt');
+        const sc = el('div', 'scene');
+        sc.innerHTML = `<svg viewBox="0 0 700 330" width="694" height="327"></svg>`;
+        const g = el('div', 'opts');
+        const els = q.opts.map((o, i) => { const b = el('button', 'opt', `<span class="l">${L[i]}</span><span>${o.t}</span>`); g.appendChild(b); return b; });
+        body.append(sc, g);
+        const S = SCENES[q.scene](sc.querySelector('svg'), sc);
+        S.start();
+        return mcCore(els, q, { instr: q.instr, done: () => { runId++; S.done(); } });
+    },
+
+    /* segmented controls that move parts of a mock-up */
+    tweak(q, body) {
+        body.style.gap = '64px';
+        const ph = el('div', 'tphone'), P = el('div', 'tpanel');
+        ph.innerHTML = q.svg;
+        const st = q.start.slice();
+        P.innerHTML = q.controls.map((c, ci) => `<div class="trow"><div class="dlbl">${c.label}</div><div class="seg">${c.opts.map((o, oi) => `<button data-c="${ci}" data-o="${oi}">${o}</button>`).join('')}</div></div>`).join('');
+        body.append(ph, P);
+        const parts = [...ph.querySelectorAll('.e')].map(g => { const bb = g.getBBox(); return { g, k: +g.dataset.k, w: bb.width, x: bb.x }; });
+        const pos = (a, E) => a === 0 ? q.L : a === 1 ? q.C - E.w / 2 : q.R - E.w;
+        let moved = false;
+        const draw = () => {
+            parts.forEach(E => E.g.style.transform = `translate(${(pos(st[E.k], E) - E.x).toFixed(1)}px, 0px)`);
+            P.querySelectorAll('button').forEach(b => b.classList.toggle('on', st[+b.dataset.c] === +b.dataset.o));
+        };
+        P.querySelectorAll('button').forEach(b => b.onclick = () => { if (mode !== 'check') return; st[+b.dataset.c] = +b.dataset.o; moved = true; draw(); refresh(); });
+        draw();
+        requestAnimationFrame(() => requestAnimationFrame(() => ph.classList.add('ready')));
+        return {
+            instr: 'Change the alignment of each part until the card looks tidy, then press <b>Check</b>.',
+            ready: () => moved,
+            check() {
+                const h = q.verify(st);
+                if (!h) { P.classList.add('done'); P.querySelectorAll('button').forEach(b => b.disabled = true); return { ok: true }; }
+                moved = false; return { ok: false, hint: h };
+            }
+        };
+    }
+};
+
+/* =========================================================
+   ANIMATED SCENES
+   ========================================================= */
+const SCENES = {
+    /* eye path down a left-aligned list vs a centred list */
+    scan(svg, sc) {
+        const names = ['Amelia', 'Jasmine Nguyen', 'Bo', 'Charlotte Smith', 'Isla', 'Priya Patel'];
+        const Y = i => 94 + i * 35;
+        svg.innerHTML = `<rect width="700" height="330" fill="#f5f6fa"/>
+            ${[30, 370].map((x0, k) => `<rect x="${x0}" y="50" width="300" height="262" rx="14" fill="#fff" stroke="#d7dae2" stroke-width="2"/>${T(x0 + 4, 36, `List ${k + 1}`, 20, 800, NV)}
+                <text class="fin" x="${x0 + 284}" y="300" text-anchor="end" fill="${PK}" opacity="0" style="font-size:16px;font-weight:800">Finished!</text>`).join('')}
+            <polyline class="p" fill="none" stroke="${PK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" opacity=".5"/>
+            <polyline class="p" fill="none" stroke="${PK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" opacity=".5"/>
+            ${names.map((n, i) => T(70, Y(i), n, 20, 700, NV)).join('')}
+            <g class="c2">${names.map((n, i) => T(520, Y(i), n, 20, 700, NV, 'text-anchor="middle"')).join('')}</g>
+            <circle class="d" r="7" fill="${PK}" opacity="0"/><circle class="d" r="7" fill="${PK}" opacity="0"/>`;
+        const starts2 = [...svg.querySelectorAll('.c2 text')].map(t => t.getBBox().x);
+        const paths = [names.map((_, i) => [58, Y(i) - 7]), starts2.map((x, i) => [x - 12, Y(i) - 7])];
+        const lens = paths.map(p => { let L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return L; });
+        const pl = svg.querySelectorAll('.p'), dots = svg.querySelectorAll('.d'), fins = svg.querySelectorAll('.fin');
+        const at = (k, d) => {
+            const p = paths[k], L = lens[k], pts = [p[0]];
+            let i = 1; while (i < p.length && L[i] <= d) { pts.push(p[i]); i++; }
+            let cur = p[p.length - 1];
+            if (i < p.length) { const t = (d - L[i - 1]) / (L[i] - L[i - 1]); cur = [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t]; pts.push(cur); }
+            pl[k].setAttribute('points', pts.map(q => q.map(v => v.toFixed(1)).join(',')).join(' '));
+            dots[k].setAttribute('cx', cur[0].toFixed(1)); dots[k].setAttribute('cy', cur[1].toFixed(1));
+            if (d >= L[L.length - 1]) fins[k].setAttribute('opacity', 1);
+        };
+        const sp = .1, total = Math.max(...lens.map(L => L[L.length - 1]));
+        const run = async () => {
+            fins.forEach(f => f.setAttribute('opacity', 0)); pl.forEach(p => p.setAttribute('points', ''));
+            dots.forEach(d => d.setAttribute('opacity', 1)); [0, 1].forEach(k => at(k, 0));
+            await wait(700);
+            await play(total / sp, t => [0, 1].forEach(k => at(k, t * total)));
+        };
+        const rp = el('button', 'replay', `${replayIcon}<span>Replay</span>`); sc.appendChild(rp);
+        rp.onclick = () => { runId++; run(); };
+        return { start: run, done: run };
+    }
+};
+
+/* ---------- scale to window ---------- */
+function fit() {
+    const st = $('#stage');
+    scaleK = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    st.style.transform = `scale(${scaleK})`;
+    st.style.margin = `${(720 * scaleK - 720) / 2}px ${(1280 * scaleK - 1280) / 2}px`;
+}
+window.addEventListener('resize', fit);
+window.addEventListener('storage', e => { if (e.key === 'buckles-shared') refreshCount(); });
+fit();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+    fit(); refreshCount();
+    const pos = Buckles.getPos();
+    if (pos >= TOTAL) finish(); else { qi = Math.max(0, pos); render(); }
+});
+</script>
+</body>
+</html>
