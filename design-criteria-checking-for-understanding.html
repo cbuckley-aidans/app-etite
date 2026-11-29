@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design Criteria: Checking for Understanding</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%231b1f45"/><path d="M15 31 L27 43 L49 19" fill="none" stroke="%23ea008a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="12" y="52" width="40" height="5" rx="2.5" fill="%23fff" opacity=".25"/><rect x="12" y="52" width="26" height="5" rx="2.5" fill="%23fff"/></svg>'>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --navy: #1b1f45;
+        --pink: #ea008a;
+        --pinklt: #fde6f3;
+        --mid-grey: #9a9a9a;
+        --light-grey: #e8e8e8;
+        --blank: #f0f3f6;
+        --tint: #e9ecf5;
+        --cond: 'Barlow Condensed', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --ease: cubic-bezier(.2,.8,.2,1);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #eaeaea; color: var(--navy);
+        display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-user-select: none; user-select: none; }
+    .stage { width: 1280px; height: 720px; background: #fff; border-top: 6px solid var(--navy); position: relative; padding: 36px 64px 0; flex-shrink: 0; overflow: hidden; transform-origin: center; }
+    .top { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4px solid var(--navy); padding-bottom: 12px; }
+    .sheet-title { font-family: var(--cond); font-size: 44px; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; margin: 0; line-height: 1; }
+    .sheet-title span { color: var(--pink); }
+    .counter { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; color: var(--mid-grey); text-transform: uppercase; }
+    .counter b { color: var(--navy); }
+    .content { position: absolute; left: 64px; right: 64px; top: 124px; bottom: 108px; }
+    .caption { position: absolute; left: 64px; right: 64px; bottom: 28px; min-height: 60px; display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 500; line-height: 1.32; }
+    .caption::before { content: ''; width: 10px; height: 10px; background: var(--pink); flex-shrink: 0; }
+    .caption .txt { flex: 1; }
+    .caption b { color: var(--pink); font-weight: 800; }
+    .caption b.no { color: var(--navy); }
+    .caption .in { animation: capIn .45s var(--ease); display: block; }
+    @keyframes capIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .progress { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--pink); width: 0; transition: width .6s var(--ease); }
+
+    .next { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: var(--pink); color: #fff;
+        border: none; border-radius: 8px; padding: 12px 30px; cursor: pointer; flex-shrink: 0; }
+    .next[hidden] { display: none; }
+    .next:disabled { background: #c3c6d0; cursor: default; }
+    button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+    .next:focus-visible { outline-color: var(--navy); }
+    .pop-in { animation: capIn .45s var(--ease); }
+    @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+    /* buckles */
+    .hright { display: flex; align-items: flex-end; gap: 28px; }
+    .bcount { display: flex; align-items: center; gap: 10px; }
+    .counter-icon { width: 34px; height: 34px; display: block; }
+    .bcount .num { font-family: var(--cond); font-size: 34px; font-weight: 900; line-height: 1; }
+    .bcount .lbl { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); }
+    .award { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.8); opacity: 0; pointer-events: none; z-index: 40;
+        background: #fff; border: 3px solid var(--pink); border-radius: 12px; padding: 24px 40px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+        box-shadow: 0 20px 50px rgba(27,31,69,.25); transition: opacity .3s, transform .35s var(--ease); }
+    .award.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .award.hide { opacity: 0; transform: translate(-50%, -60%) scale(.95); }
+    .award-img { width: 140px; height: auto; }
+    .award-text { font-family: var(--cond); font-size: 40px; font-weight: 900; color: var(--pink); text-transform: uppercase; letter-spacing: .04em; }
+    .confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 39; }
+
+    /* question frame */
+    .q { display: flex; flex-direction: column; height: 100%; }
+    .qhead { display: flex; align-items: center; gap: 18px; }
+    .qtitle { font-size: 40px; font-weight: 800; line-height: 1.15; }
+    .tchip { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--pink); border: 3px solid var(--pink); border-radius: 6px; padding: 3px 12px 2px; }
+    .sctag { margin-left: auto; font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--navy); box-shadow: inset 0 0 0 3px var(--navy); border-radius: 6px; padding: 6px 12px 5px; line-height: 1; }
+    .prompt { font-size: 28px; font-weight: 600; margin-top: 6px; line-height: 1.3; }
+    .body { flex: 1; min-height: 0; margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 30px; }
+    .body.stack { flex-direction: column; align-items: stretch; gap: 26px; }
+    .center { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
+    .dlbl { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); }
+    svg { overflow: visible; display: block; }
+    .spd { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; fill: var(--mid-grey); }
+    .fig line, .fig polyline { stroke: var(--navy); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .fig circle { fill: var(--navy); }
+
+    /* user story text */
+    .fx { color: var(--mid-grey); font-weight: 600; }
+    .sl { padding: 1px .26em 2px; border-radius: 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color .4s, color .4s, padding .4s; }
+    .sl.who { background: var(--navy); color: #fff; }
+    .sl.what { background: var(--pink); color: #fff; }
+    .sl.why { background: var(--pinklt); color: var(--navy); }
+    .sl.blank { display: inline-block; min-width: 240px; background: none; box-shadow: inset 0 0 0 3px var(--pink); border-radius: 8px; line-height: 1.25; }
+    .sl.blank::before { content: '\200b'; }
+    .typing::after { content: ''; display: inline-block; width: 3px; height: .9em; margin-left: 3px; vertical-align: -0.1em; background: currentColor; animation: blink .8s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .scard { display: flex; align-items: center; gap: 26px; border-left: 8px solid var(--pink); padding: 6px 0 6px 24px; }
+    .scard .av { flex-shrink: 0; display: block; }
+    .stxt { font-size: 33px; font-weight: 700; line-height: 1.62; }
+    .sl.what.split { background: transparent; color: var(--mid-grey); padding: 0; counter-reset: ft; }
+    .ft { transition: background-color .35s, color .35s; border-radius: 6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    .split .ft { background: var(--pink); color: #fff; padding: 1px .26em 2px; }
+    .split .ft::before { counter-increment: ft; content: counter(ft); display: inline-flex; align-items: center; justify-content: center; width: 1.05em; height: 1.05em; margin-right: .28em;
+        border-radius: 50%; background: #fff; color: var(--pink); font-family: var(--cond); font-size: .66em; font-weight: 900; vertical-align: .14em; }
+
+    /* multiple choice */
+    .opts { display: grid; gap: 10px; }
+    .col .opt { font-size: 23px; padding: 9px 18px; }
+    .col.big .opts { gap: 14px; }
+    .col.big .opt { font-size: 26px; min-height: 66px; padding: 10px 20px; }
+    .opts.g2 { grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; }
+    .opts.g4 { grid-template-columns: repeat(4, 1fr); gap: 18px; width: 100%; }
+    .opt { display: flex; align-items: center; gap: 16px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; padding: 12px 20px;
+        font-family: inherit; font-size: 25px; font-weight: 600; color: var(--navy); text-align: left; line-height: 1.25; cursor: pointer;
+        transition: background-color .2s, border-color .2s, color .2s, opacity .2s; }
+    .opts.g2 .opt { min-height: 104px; font-size: 30px; font-weight: 700; padding: 16px 24px; }
+    .opts.g2.mid .opt { min-height: 82px; font-size: 25px; font-weight: 700; padding: 12px 20px; }
+    .opts.g4 .opt { min-height: 92px; font-size: 28px; font-weight: 700; padding: 12px 18px; }
+    .opt .l { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 24px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; transition: background-color .2s, color .2s; }
+    .opt:hover:not(:disabled) { background: #f6f7fb; }
+    .opt.sel { background: var(--tint); }
+    .opt.sel .l { background: var(--pink); }
+    .opt.right, .opt.right:hover { background: var(--pink); border-color: var(--pink); color: #fff; opacity: 1; }
+    .opt.right .l { background: #fff; color: var(--pink); }
+    .opt.wrong { border-style: dashed; opacity: .5; animation: shake .4s; cursor: default; }
+    .opt:disabled { cursor: default; }
+    .col { display: flex; flex-direction: column; }
+
+    /* scenes */
+    .scene { position: relative; border: 3px solid var(--navy); border-radius: 8px; overflow: hidden; flex-shrink: 0; background: #fff; }
+    .scene > svg { overflow: hidden; }
+    .rain line { animation: rain 1.2s linear infinite; transform-box: fill-box; }
+    @keyframes rain { 0% { transform: translateY(-10px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(28px); opacity: 0; } }
+
+    /* designs scene */
+    .dsc { display: flex; width: 730px; height: 380px; }
+    .dleft { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 20px 4px 22px 24px; }
+    .dleft .stxt { font-size: 26px; line-height: 1.62; }
+    .dname { font-size: 34px; font-weight: 800; line-height: 1.1; margin-top: 4px; }
+    .ddots { display: flex; gap: 8px; margin-top: 12px; }
+    .ddots i { width: 34px; height: 8px; border-radius: 4px; background: #d7dae2; transition: background-color .3s; }
+    .ddots i.on { background: var(--pink); }
+    .dsc svg text { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+
+    /* drag tiles */
+    .tile { font-family: inherit; font-size: 24px; font-weight: 700; color: var(--navy); background: #fff; border: 3px solid var(--navy); border-radius: 8px; padding: 6px 16px; line-height: 1.25;
+        cursor: grab; touch-action: none; position: relative; z-index: 2; transition: transform .3s var(--ease), box-shadow .2s, border-color .2s, opacity .3s; box-shadow: 0 4px 0 #c3c6d0; white-space: nowrap; text-align: center; }
+    .tile.sel { border-color: var(--pink); box-shadow: 0 0 0 4px rgba(234,0,138,.22); }
+    .tile.drag { transition: none; cursor: grabbing; z-index: 30; box-shadow: 0 14px 30px rgba(27,31,69,.25); border-color: var(--pink); }
+    .tile.right { background: var(--pink); color: #fff; border-color: var(--pink); box-shadow: none; cursor: default; }
+    .tile.wrong { border-style: dashed; background: var(--tint); box-shadow: none; animation: shake .4s; }
+
+    /* sort */
+    .sort { display: grid; grid-template-columns: 1fr 400px 1fr; gap: 18px; width: 100%; height: 100%; }
+    .sort.deckmode { grid-template-columns: 1fr 300px 1fr; }
+    .sort > * { min-width: 0; }
+    .bin { border: 3px solid var(--navy); border-radius: 8px; display: flex; flex-direction: column; overflow: visible; transition: box-shadow .2s; min-height: 0; }
+    .bin.pk { border-color: var(--pink); }
+    .bin h3 { margin: 0; padding: 8px 16px 7px; font-family: var(--cond); font-size: 28px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--navy); }
+    .bin.pk h3 { background: var(--pink); }
+    .bin .sub { font-size: 18px; font-weight: 600; color: var(--mid-grey); padding: 8px 16px 0; }
+    .bin .area { flex: 1; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; justify-content: center; border-radius: 0 0 6px 6px; transition: background-color .2s; }
+    .bin.hover .area, .bin.armed:hover .area { background: rgba(234,0,138,.06); }
+    .bin.armed { box-shadow: 0 0 0 4px rgba(234,0,138,.15); cursor: pointer; }
+    .pool { background: var(--blank); border-radius: 8px; padding: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-content: center; justify-content: center; transition: background-color .2s; }
+    .pool.hover { background: #e3e7ee; }
+    .sort:not(.deckmode) .tile { font-size: 23px; padding: 6px 14px; }
+
+    /* card deck */
+    .deckw { background: var(--blank); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; transition: background-color .2s; }
+    .deckw.hover { background: #e3e7ee; }
+    .deck { position: relative; flex: 1; }
+    .deck .tile.card { position: absolute; left: 0; right: 0; top: 18px; min-height: 236px; display: flex; align-items: center; justify-content: center;
+        white-space: normal; font-size: 24px; line-height: 1.32; padding: 18px 20px; box-shadow: 0 5px 0 #c3c6d0; }
+    .deck .tile.card:not(:last-child) { pointer-events: none; color: transparent; }
+    .deck .tile.card:nth-last-child(2) { transform: translateY(12px) scale(.95); }
+    .deck .tile.card:nth-last-child(3) { transform: translateY(24px) scale(.9); }
+    .deck .tile.card:nth-last-child(n+4) { opacity: 0; }
+    .deck .tile.card.drag { transition: none; }
+    .dcount { text-align: center; }
+    .bin .tile.card { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; font-size: 15.5px; font-weight: 600; line-height: 1.25; padding: 3px 10px; box-shadow: 0 2px 0 #c3c6d0; }
+    .bin .tile.card.right { box-shadow: none; }
+    .bin .tile.card.wrong { box-shadow: none; }
+    .deckmode .bin .area { gap: 5px; padding: 8px 12px; }
+    .deckmode .bin .sub { padding-top: 6px; }
+
+    /* tap phrases */
+    .tapw { font-size: 38px; font-weight: 700; line-height: 1.95; max-width: 1060px; margin: 0 auto; }
+    .tk { display: inline-block; margin-right: .27em; white-space: nowrap; vertical-align: top; transition: max-width .55s var(--ease), opacity .45s, margin .55s var(--ease); }
+    .tk.fx { color: var(--mid-grey); }
+    .tk.np { margin-left: -.27em; }
+    .tp { position: relative; padding: 0 .2em; border-radius: 8px; cursor: pointer; background: none; border: none; font: inherit; color: var(--navy);
+        box-shadow: inset 0 -4px 0 #c9ccd6; transition: background-color .2s, color .2s, box-shadow .2s, max-width .55s var(--ease), opacity .45s, margin .55s var(--ease), padding .55s var(--ease); line-height: 1.3; }
+    .tp:hover:not(:disabled) { background: var(--blank); }
+    .tp.sel { background: var(--navy); color: #fff; box-shadow: none; }
+    .tp.wrong { animation: shake .4s; box-shadow: inset 0 0 0 3px var(--navy); background: none; color: var(--navy); border-radius: 8px; }
+    .tp.right { background: var(--navy); color: #fff; box-shadow: none; }
+    .tp:disabled { cursor: default; }
+    .tp::after { content: ''; position: absolute; left: 0; top: 52%; height: 5px; width: 0; background: var(--pink); border-radius: 3px; transition: width .45s var(--ease); }
+    .tp.strike::after { width: 100%; }
+    .tp.gone { opacity: 0; margin-right: 0; padding: 0; }
+    .tp.goal { background: var(--pink); color: #fff; box-shadow: none; }
+    .tp.whyc { background: var(--pinklt); color: var(--navy); box-shadow: none; }
+
+    /* build a story */
+    .bld { display: flex; flex-direction: column; align-items: center; gap: 28px; width: 100%; }
+    .bstory { font-size: 34px; font-weight: 700; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+    .bline { display: flex; align-items: center; gap: 14px; }
+    .bline .np { margin-left: -12px; }
+    .wslot { height: 56px; border: 3px dashed var(--navy); border-radius: 8px; display: flex; align-items: center; justify-content: center; transition: border-color .2s, background-color .2s; }
+    .wslot.what, .wslot.why { border-color: var(--pink); }
+    .wslot.who { width: 230px; } .wslot.what { width: 470px; } .wslot.why { width: 470px; }
+    .wslot.hover, .wslot.armed:hover { background: rgba(234,0,138,.06); border-style: solid; }
+    .wslot.armed { cursor: pointer; }
+    .wslot.filled { border-color: transparent; background: none; width: auto; min-width: 0; }
+    .wslot .tile { box-shadow: none; font-size: 22px; padding: 6px 14px; }
+    .bpool { width: 100%; min-height: 126px; align-content: center; }
+    .bpool .tile { font-size: 22px; padding: 6px 14px; }
+
+    /* order */
+    .ordw { display: flex; gap: 22px; align-items: stretch; }
+    .ospine { width: 120px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 0; }
+    .ospine .dlbl { color: var(--navy); }
+    .ospine .dlbl.pk { color: var(--pink); }
+    .ospine .bar { flex: 1; width: 8px; margin: 8px 0; border-radius: 4px; background: linear-gradient(var(--light-grey), var(--pink)); position: relative; }
+    .ospine .bar::after { content: ''; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); border: 12px solid transparent; border-top: 14px solid var(--pink); border-bottom: 0; }
+    .olist { display: flex; flex-direction: column; gap: 12px; width: 940px; }
+    .orow { display: flex; align-items: center; gap: 16px; min-height: 70px; padding: 10px 18px; border: 3px solid var(--navy); border-radius: 8px; background: #fff;
+        font-size: 25px; font-weight: 700; line-height: 1.25; cursor: grab; touch-action: none; position: relative; box-shadow: 0 4px 0 #c3c6d0;
+        transition: transform .25s var(--ease), box-shadow .2s, border-color .2s, background-color .3s, color .3s; }
+    .olist.notr .orow { transition: none; }
+    .orow.drag { transition: none; z-index: 5; cursor: grabbing; border-color: var(--pink); box-shadow: 0 14px 30px rgba(27,31,69,.25); }
+    .orow .grip { flex-shrink: 0; width: 22px; height: 30px; }
+    .orow .grip circle { fill: #b5b9c6; }
+    .orow .otx { flex: 1; }
+    .orow .otag { font-family: var(--cond); font-size: 19px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; border: 3px solid #fff; color: #fff; border-radius: 6px; padding: 3px 10px 2px; opacity: 0; transform: translateX(10px); transition: opacity .4s, transform .4s var(--ease); }
+    .orow.right { background: var(--pink); border-color: var(--pink); color: #fff; box-shadow: none; cursor: default; }
+    .orow.right .grip circle { fill: rgba(255,255,255,.6); }
+    .orow.right .otag.on { opacity: 1; transform: none; }
+    .orow.wrong { border-style: dashed; animation: shake .4s; }
+
+    .ping { animation: ping .8s var(--ease); display: inline-block; }
+    @keyframes ping { 0% { transform: none; } 35% { transform: scale(1.08); } 100% { transform: none; } }
+
+    /* criterion cards */
+    .ccard { display: flex; align-items: center; gap: 22px; border: 3px solid var(--pink); border-radius: 10px; padding: 16px 24px; background: #fff; transition: border-color .4s; }
+    .ccard .cic { flex-shrink: 0; width: 48px; height: 48px; display: block; }
+    .ccard .ctx { flex: 1; font-size: 36px; font-weight: 700; line-height: 1.28; }
+    .ccard .cbadge { flex-shrink: 0; font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 6px 12px 5px; border-radius: 6px; background: var(--pink); color: #fff; transition: background-color .4s; }
+    .ccard.vague { border-style: dashed; border-color: var(--navy); }
+    .ccard.vague .cbadge { background: var(--navy); }
+    .ccard.sm { padding: 10px 16px; gap: 14px; }
+    .ccard.sm .cic { width: 32px; height: 32px; }
+    .ccard.sm .ctx { font-size: 22px; line-height: 1.25; }
+
+    /* tap rows */
+    .tapw.rows { font-size: 34px; display: flex; flex-direction: column; gap: 22px; line-height: 1.5; max-width: none; }
+    .trow { display: flex; align-items: center; gap: 20px; }
+    .trow .cic { width: 44px; height: 44px; flex-shrink: 0; display: block; }
+
+    /* count the taps */
+    .tsc { display: flex; width: 730px; height: 380px; }
+    .tleft { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 18px 8px 20px 20px; }
+    .tleft .ccard .ctx { font-size: 23px; }
+    .tcount { display: flex; align-items: baseline; gap: 14px; margin-top: 4px; }
+    .tcount .n { font-family: var(--cond); font-size: 88px; font-weight: 900; line-height: .9; transition: color .3s; }
+    .tcount .n.over { color: var(--pink); }
+    .tdots { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+    .tdots i { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--navy); transition: background-color .2s, border-color .2s, transform .2s; }
+    .tdots i.f { background: var(--navy); transform: scale(1.08); }
+    .tdots i.x { border-color: var(--pink); border-style: dashed; }
+    .tdots i.x.f { background: var(--pink); border-style: solid; }
+    .tdots .lim { position: relative; width: 4px; height: 46px; background: var(--pink); border-radius: 2px; margin: 0 6px; }
+    .tdots .lim::after { content: 'Limit'; position: absolute; left: 50%; top: 50px; transform: translateX(-50%); font-family: var(--cond); font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pink); }
+    .tsc svg text { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+
+    /* yes or no checklist */
+    .ynw { display: flex; gap: 30px; align-items: center; width: 100%; }
+    .ynlist { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .ynh { display: flex; justify-content: space-between; align-items: center; padding: 0 12px 0 4px; }
+    .ynrow { display: flex; align-items: center; gap: 12px; border: 3px solid var(--navy); border-radius: 8px; padding: 8px 10px 8px 18px; font-size: 25px; font-weight: 700; line-height: 1.25; transition: border-color .3s, background-color .3s; }
+    .ynrow .t { flex: 1; }
+    .yn { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; width: 78px; height: 48px; border: 3px solid var(--navy); border-radius: 6px; background: #fff; color: var(--navy); cursor: pointer; transition: background-color .2s, color .2s, border-color .2s; }
+    .yn:hover:not(:disabled) { background: var(--blank); }
+    .yn.sel { background: var(--navy); color: #fff; }
+    .yn:disabled { cursor: default; }
+    .ynrow.right { border-color: var(--pink); background: var(--pinklt); }
+    .ynrow.right .yn.sel { background: var(--pink); border-color: var(--pink); }
+    .ynrow.right .yn:not(.sel) { opacity: .35; }
+    .ynrow.wrong { border-style: dashed; animation: shake .4s; }
+
+    /* match */
+    .mtw { display: flex; flex-direction: column; gap: 24px; width: 100%; }
+    .mrows { display: flex; flex-direction: column; gap: 14px; }
+    .mrow { display: flex; align-items: center; gap: 14px; }
+    .mrow .ccard { width: 400px; flex-shrink: 0; }
+    .marr { width: 40px; height: 24px; flex-shrink: 0; display: block; }
+    .mslot { flex: 1; height: 62px; border: 3px dashed var(--pink); border-radius: 8px; display: flex; align-items: center; justify-content: center; transition: border-color .2s, background-color .2s; }
+    .mslot.hover, .mslot.armed:hover { background: rgba(234,0,138,.06); border-style: solid; }
+    .mslot.armed { cursor: pointer; }
+    .mslot.filled { border-color: transparent; background: none; }
+    .mslot .tile { box-shadow: none; }
+    .mtw .tile { font-size: 21px; padding: 7px 14px; }
+    .mpool { min-height: 120px; align-content: center; }
+    .sort.small .pool { gap: 8px; }
+    .sort.small .tile { font-size: 21px; padding: 5px 13px; }
+
+    /* end */
+    .scorecard { border: 3px solid var(--pink); border-radius: 8px; padding: 22px 60px 26px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .scorecard .big { font-family: var(--cond); font-size: 96px; font-weight: 900; color: var(--pink); line-height: 1; margin-top: 8px; }
+    .scorecard .dlbl { margin-top: 8px; }
+    .scorecard .sub { margin-top: 22px; }
+    .done-buckle { width: 90px; height: 90px; }
+    .dots { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+    .dots span { width: 34px; height: 34px; border-radius: 6px; border: 3px solid var(--navy); font-family: var(--cond); font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .dots span.y { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .again { margin-top: 22px; font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        background: #fff; color: var(--navy); border: 3px solid var(--navy); border-radius: 8px; padding: 8px 22px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+    <div class="top">
+        <h1 class="sheet-title">Checking <span>design criteria</span></h1>
+        <div class="hright">
+            <div class="counter" id="counter"></div>
+            <div class="bcount" title="Buckles earned">
+                <img src="buckle.svg" alt="" class="counter-icon" onerror="this.style.visibility='hidden'">
+                <div class="num" id="buckleCount">0</div>
+                <div class="lbl">Buckles</div>
+            </div>
+        </div>
+    </div>
+    <div class="content" id="content"></div>
+    <div class="caption"><div class="txt" id="cap"></div><button class="next" id="next" hidden>Check</button></div>
+    <div class="progress" id="progress"></div>
+</div>
+
+<div class="award" id="award" role="status" aria-live="polite">
+    <img src="penguin-with-buckle.svg" alt="" class="award-img" onerror="this.style.display='none'">
+    <div class="award-text" id="awardText">+1 Buckle!</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const content = $('#content'), cap = $('#cap'), btn = $('#next'), counter = $('#counter'), progress = $('#progress');
+const PK = '#ea008a', NV = '#1b1f45', GR = '#c9ccd6', LT = '#f0f3f6', PL = '#fde6f3';
+let scaleK = 1;
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+function say(html) { cap.innerHTML = `<span class="in">${html}</span>`; }
+
+/* ---------- animation helpers ---------- */
+let runId = 0;
+const easeOut = t => 1 - (1 - t) * (1 - t), easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function play(dur, step, guard) {
+    const id = runId, ok = guard || (() => id === runId);
+    return new Promise(res => {
+        const st = performance.now();
+        const f = n => { if (!ok()) return; const t = Math.min(1, (n - st) / dur); step(t); if (t < 1) requestAnimationFrame(f); else res(); };
+        requestAnimationFrame(f);
+    });
+}
+function wait(ms) { const id = runId; return new Promise(r => setTimeout(() => { if (id === runId) r(); }, ms)); }
+function typeText(node, text, sp = 38) {
+    node.classList.add('typing'); node.textContent = '\u200b';
+    return play(text.length * sp, k => { node.textContent = text.slice(0, Math.max(1, Math.ceil(k * text.length))); }).then(() => wait(250)).then(() => node.classList.remove('typing'));
+}
+
+/* ---------- drawing helpers ---------- */
+function avatar(size, bg, fg) {
+    return `<svg class="av" width="${size}" height="${size}" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="29" fill="${bg}"/><circle cx="29" cy="23" r="10" fill="${fg}"/><path d="M11 50c3-10 10-15 18-15s15 5 18 15" fill="${fg}"/></svg>`;
+}
+/* p.why: string = filled, '' = blank slot, null = missing entirely */
+function storyHTML(p) {
+    let s = `<span class="fx">${p.as || 'As a'}</span> <span class="sl who">${p.who}</span><span class="fx">,</span> <span class="fx">I want</span> <span class="sl what">${p.what}</span>`;
+    if (p.why === null) s += `<span class="addw"></span><span class="fx">.</span>`;
+    else if (p.why === '') s += ` <span class="fx">so that</span> <span class="sl why blank"></span><span class="fx">.</span>`;
+    else s += ` <span class="fx">so that</span> <span class="sl why">${p.why}</span><span class="fx">.</span>`;
+    return s;
+}
+function storyCard(p, av = [NV, '#fff']) { return el('div', 'scard', `${avatar(78, av[0], av[1])}<div class="stxt">${storyHTML(p)}</div>`); }
+
+const ICV = (cls = 'cic') => `<svg class="${cls}" viewBox="0 0 46 46" aria-hidden="true"><rect x="2" y="2" width="42" height="42" rx="9" fill="${PK}"/><path d="M12 24l7.5 7.5L35 15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICQ = (cls = 'cic') => `<svg class="${cls}" viewBox="0 0 46 46" aria-hidden="true"><rect x="3.5" y="3.5" width="39" height="39" rx="8" fill="#fff" stroke="${NV}" stroke-width="3.5" stroke-dasharray="6 4"/><text x="23" y="32" text-anchor="middle" fill="${NV}" style="font-family:var(--cond);font-size:26px;font-weight:900">?</text></svg>`;
+function critCard(text, vague, sm) {
+    const c = el('div', 'ccard' + (vague ? ' vague' : '') + (sm ? ' sm' : ''), `${vague ? ICQ() : ICV()}<div class="ctx">${text}</div>${sm ? '' : `<span class="cbadge">${vague ? 'Too vague' : 'Testable'}</span>`}`);
+    c.makeTestable = async (newText) => {
+        const t = c.querySelector('.ctx');
+        await play(260, k => t.style.opacity = 1 - k);
+        c.classList.remove('vague'); c.querySelector('.cic').outerHTML = ICV();
+        const b = c.querySelector('.cbadge'); if (b) b.textContent = 'Testable';
+        t.style.opacity = 1; await typeText(t, newText, 34);
+    };
+    return c;
+}
+const ICX = (cls = 'cic') => `<svg class="${cls}" viewBox="0 0 46 46" aria-hidden="true"><rect x="3.5" y="3.5" width="39" height="39" rx="8" fill="#fff" stroke="${PK}" stroke-width="3.5"/><path d="M15 15l16 16M31 15L15 31" stroke="${PK}" stroke-width="5" stroke-linecap="round"/></svg>`;
+const ARR = `<svg class="marr" viewBox="0 0 40 24" aria-hidden="true"><path d="M2 12H34M25 4l9 8-9 8" fill="none" stroke="${PK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+function sportsScene() {
+    return `<svg viewBox="0 0 250 330" width="250" height="330">
+        <line x1="0" x2="250" y1="302" y2="302" stroke="${GR}" stroke-width="4"/>
+        <rect x="90" y="208" width="70" height="94" fill="${PK}"/><rect x="20" y="238" width="70" height="64" fill="${NV}"/><rect x="160" y="258" width="70" height="44" fill="#dde0e8"/>
+        <text x="125" y="252" text-anchor="middle" fill="#fff" style="font-family:var(--cond);font-size:38px;font-weight:900">1</text>
+        <text x="55" y="282" text-anchor="middle" fill="#fff" style="font-family:var(--cond);font-size:32px;font-weight:900">2</text>
+        <text x="195" y="292" text-anchor="middle" fill="${NV}" style="font-family:var(--cond);font-size:28px;font-weight:900">3</text>
+        <rect x="117" y="38" width="16" height="12" rx="3" fill="${NV}"/><line x1="160" y1="56" x2="168" y2="48" stroke="${NV}" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="125" cy="108" r="54" fill="#fff" stroke="${NV}" stroke-width="6"/>
+        ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => { const a = i * Math.PI / 6; return `<line x1="${(125 + 44 * Math.sin(a)).toFixed(1)}" y1="${(108 - 44 * Math.cos(a)).toFixed(1)}" x2="${(125 + 49 * Math.sin(a)).toFixed(1)}" y2="${(108 - 49 * Math.cos(a)).toFixed(1)}" stroke="${NV}" stroke-width="3"/>`; }).join('')}
+        <line class="swh" x1="125" y1="108" x2="125" y2="70" stroke="${PK}" stroke-width="5" stroke-linecap="round">
+            <animateTransform attributeName="transform" type="rotate" from="0 125 108" to="360 125 108" dur="3s" repeatCount="indefinite"/></line>
+        <circle cx="125" cy="108" r="6" fill="${NV}"/>
+        <g class="okb" opacity="0">${ICV('okic').replace('<svg', '<svg x="166" y="44" width="54" height="54"')}</g>
+        <text class="spd" x="125" y="326" text-anchor="middle">Sports day</text>
+    </svg>`;
+}
+function testersScene() {
+    const T = [['Love it!', PK, '#fff'], ['Too babyish', NV, '#fff'], ['It\u2019s OK', PK, NV]];
+    let rows = '';
+    T.forEach(([t, bg, fg], i) => {
+        const y = 128 + i * 72;
+        rows += `<g transform="translate(36 ${y})"><circle r="24" fill="${bg}"/><circle cy="-5" r="8.5" fill="${fg}"/><path d="M-15 17c2.5-8 8.5-12 15-12s12.5 4 15 12" fill="${fg}"/></g>
+            <rect x="74" y="${y - 22}" width="156" height="44" rx="12" fill="#fff" stroke="${NV}" stroke-width="3"/><path d="M76 ${y - 6} l-10 6 l10 6" fill="#fff" stroke="${NV}" stroke-width="3" stroke-linejoin="round"/>
+            <text x="152" y="${y + 7}" text-anchor="middle" fill="${NV}" style="font-family:'Barlow',Helvetica,Arial,sans-serif;font-size:19px;font-weight:700">${t}</text>`;
+    });
+    return `<svg viewBox="0 0 250 330" width="250" height="330">
+        <rect x="14" y="16" width="222" height="58" rx="8" fill="#fff" stroke="${NV}" stroke-width="3" stroke-dasharray="8 6"/>
+        <text x="125" y="52" text-anchor="middle" fill="${NV}" style="font-family:'Barlow',Helvetica,Arial,sans-serif;font-size:21px;font-weight:800">The game looks fun.</text>
+        ${rows}
+        <g class="stamp" opacity="0"><g transform="rotate(-10 125 200)"><rect x="22" y="170" width="206" height="60" rx="8" fill="#fff" stroke="${PK}" stroke-width="5"/>
+        <text x="125" y="211" text-anchor="middle" fill="${PK}" style="font-family:var(--cond);font-size:30px;font-weight:900;letter-spacing:.04em">TOO VAGUE</text></g></g>
+    </svg>`;
+}
+function cinemaScene() {
+    const F = [['Star Racers', '4:30 pm', '$12', PK], ['Ocean Deep', '6:00 pm', '', NV], ['Robo Pals', '7:15 pm', '$14', PK]];
+    let cards = '';
+    F.forEach(([t, tm, pr, c], i) => {
+        const y = 84 + i * 94;
+        cards += `<rect x="30" y="${y}" width="214" height="84" rx="8" fill="#fff" stroke="${NV}" stroke-width="2"/>
+            <rect x="38" y="${y + 8}" width="48" height="68" rx="4" fill="${c}"/><path d="M56 ${y + 32} l14 10 l-14 10 Z" fill="#fff"/>
+            <text x="96" y="${y + 26}" fill="${NV}" style="font-size:16px;font-weight:800">${t}</text>
+            <text x="96" y="${y + 46}" fill="${NV}" style="font-size:15px;font-weight:600">${tm}</text>
+            ${pr ? `<text x="96" y="${y + 70}" fill="${PK}" style="font-size:16px;font-weight:800">${pr}</text>` : ''}
+            <rect x="178" y="${y + 50}" width="56" height="26" rx="6" fill="#12a150"/><text x="206" y="${y + 68}" text-anchor="middle" fill="#fff" style="font-size:14px;font-weight:800">Book</text>`;
+    });
+    return `<svg viewBox="0 0 340 380" width="330" height="369">
+        <rect x="16" y="8" width="242" height="364" rx="28" fill="#fff" stroke="${NV}" stroke-width="4"/>
+        <rect x="112" y="18" width="50" height="6" rx="3" fill="${NV}"/>
+        <rect x="30" y="34" width="214" height="38" rx="7" fill="${NV}"/>
+        <text x="46" y="59" fill="#fff" style="font-size:17px;font-weight:800">ReelTime</text>
+        ${cards}
+        <path d="M262 112 h8 v28 h-8" fill="none" stroke="${PK}" stroke-width="3" stroke-linejoin="round"/>
+        <text x="278" y="122" fill="${NV}" style="font-family:var(--cond);font-size:14px;font-weight:800;letter-spacing:.06em">BODY</text>
+        <text x="278" y="137" fill="${NV}" style="font-family:var(--cond);font-size:14px;font-weight:800;letter-spacing:.06em">TEXT</text>
+        <text x="278" y="160" fill="${PK}" style="font-family:var(--cond);font-size:22px;font-weight:900">18 px</text>
+    </svg>`;
+}
+function tapper(svg) {
+    svg.insertAdjacentHTML('beforeend', `<g class="tapg" opacity="0"><circle class="tdot" r="14" fill="${NV}" opacity=".35"/><circle class="tring" r="14" fill="none" stroke="${NV}" stroke-width="3"/></g>`);
+    const g = svg.querySelector('.tapg'), d = g.querySelector('.tdot'), r = g.querySelector('.tring');
+    return async (x, y) => {
+        g.setAttribute('transform', `translate(${x} ${y})`);
+        await play(240, k => { g.setAttribute('opacity', k); d.setAttribute('r', 14 - 3 * k); });
+        await play(400, k => { r.setAttribute('r', 14 + 18 * easeOut(k)); r.setAttribute('opacity', 1 - k); });
+        await play(180, k => g.setAttribute('opacity', 1 - k));
+        r.setAttribute('r', 14); r.setAttribute('opacity', 1); d.setAttribute('r', 14);
+    };
+}
+
+/* =========================================================
+   QUESTIONS
+   ids are frozen buckle keys: never rename a released id
+   ========================================================= */
+const QS = [
+    { id: 'spot-the-criterion', kind: 'mcside', scene: 'sports', title: 'Spot the criterion', sc: 'Criteria',
+      prompt: 'A team is designing a sports day app. Which one is a design criterion?',
+      opts: [
+        { t: 'As a parent, I want to see race results so that I can cheer for my child.', hint: 'That\u2019s a user story. It says what the user wants, not a rule you can check the design against.' },
+        { t: 'Results appear in the app within 1 minute of each race ending.', hint: '' },
+        { t: 'The app should be exciting for everyone who uses it.', hint: 'Exciting to who? People will disagree, so there\u2019s no clear way to check it.' },
+        { t: 'Add a gold trophy animation for the winner of each race.', hint: 'That\u2019s a design idea. A criterion is a rule the design must meet.' }],
+      answer: 1, msg: 'A design criterion is a rule you can check. Within 1 minute? Yes or no.' },
+
+    { id: 'find-how-to-check', kind: 'tap', rows: true, done: 'parts', title: 'Find the check', sc: 'What + check',
+      prompt: 'Tap the part of each criterion that tells you how to check it.',
+      wHint: 'That part says what is being checked. Which part tells you how to check it?',
+      missHint: 'Good so far. Every criterion has a part that tells you how to check it. Did you find all three?',
+      tokens: [['The home screen loads', 1, 'w'], ['in under 2 seconds', 1, 'c'], ['.', 0, 'np'], ['\n'],
+               ['All menu labels are', 1, 'w'], ['at least 18 px', 1, 'c'], ['.', 0, 'np'], ['\n'],
+               ['A booking takes', 1, 'w'], ['3 taps or fewer', 1, 'c'], ['.', 0, 'np']],
+      msg: 'Each criterion says what must happen, then gives a time, a size or a count to check it.' },
+
+    { id: 'fun-to-who', kind: 'mcside', scene: 'testers', title: 'Fun to who?', sc: 'Yes or no',
+      prompt: 'Three testers checked this criterion and got three answers. What\u2019s the problem?',
+      opts: [
+        { t: 'It depends on opinion, so there\u2019s no clear yes or no.', hint: '' },
+        { t: 'Three testers isn\u2019t enough to decide.', hint: 'Even 100 testers would disagree. The problem is the criterion itself.' },
+        { t: 'The testers didn\u2019t play for long enough.', hint: 'More time wouldn\u2019t help. Fun means different things to different people.' },
+        { t: 'Only the designer should check the design.', hint: 'The designer has an opinion too. A good criterion gives the same answer to anyone.' }],
+      answer: 0, msg: 'Fun means something different to everyone. A criterion needs an answer that anyone would agree on.' },
+
+    { id: 'make-it-measurable', kind: 'mcstory', layout: 'g2', crit: 'The music app loads quickly.', title: 'Make it measurable', sc: 'Measurable',
+      prompt: 'Which rewrite turns this into a measurable criterion?',
+      opts: [
+        { t: 'Songs start playing within 2 seconds of tapping play.', hint: '' },
+        { t: 'Songs load really, really fast, every single time.', hint: '\u201cReally fast\u201d is still vague. How fast? Look for a number you could check.' },
+        { t: 'Most users agree that the app feels speedy.', hint: 'That depends on what users think. You need something anyone can check.' },
+        { t: 'The loading screen has a fun spinning animation.', hint: 'That\u2019s a design idea, and \u201cfun\u201d is an opinion. How would you check loading speed?' }],
+      answer: 0, msg: 'Start a song and time it. Under 2 seconds? Yes or no.' },
+
+    { id: 'spot-the-vague-words', kind: 'tap', done: 'replace', title: 'Spot the vague words', sc: 'Measurable',
+      prompt: 'Tap every vague word or phrase that makes this criterion hard to check.',
+      missHint: 'Good so far, but there\u2019s another vague word. Ask: how fast? How big? How many?',
+      tokens: [['The quiz app', 1, 'w', 'That says what is being checked. It\u2019s already clear.'], ['loads'], ['quickly', 1, 'c', '', 'in under 2 seconds'], [',', 0, 'np'],
+               ['has'], ['buttons', 1, 'w', 'Buttons are a clear thing to check. Look at the words that describe them.'], ['that are'], ['big enough', 1, 'c', '', 'at least 48 px tall'],
+               ['and shows'], ['lots of', 1, 'c', '', '20'], ['questions', 1, 'w', 'Questions can be counted. Look at the words in front of it.'], ['.', 0, 'np']],
+      msg: 'Swapping vague words for numbers makes every part checkable with a yes or no.' },
+
+    { id: 'match-the-rewrite', kind: 'match', title: 'Match the rewrite', sc: 'Measurable',
+      prompt: 'Drag the measurable rewrite next to each vague criterion.',
+      rows: [['The app is easy to navigate.', 'Every screen can be reached in 3 taps or fewer.'],
+             ['The labels are clear.', 'All labels are at least 18 px.'],
+             ['The app starts quickly.', 'The app opens in under 2 seconds.']],
+      extra: ['The app looks really clear and fast.'],
+      distHint: '\u201cThe app looks really clear and fast\u201d is still vague. Clear and fast to who?',
+      rowHint: 'That rewrite checks something different. Match what each criterion is about: navigating, labels or starting up.',
+      msg: 'Each rewrite keeps the same idea but adds a number you can count, measure or time.' },
+
+    { id: 'testable-or-vague', kind: 'deck', title: 'Testable or too vague?', sc: 'Yes or no',
+      prompt: 'Put each criterion through the yes or no test. Drag the top card into a group.',
+      bins: [['Too vague', 'No clear yes or no', 'v'], ['Testable', 'A clear yes or no', 't']],
+      items: [
+        ['Every screen uses only 2 fonts.', 't', 'The fonts card is testable: count the fonts on each screen.'],
+        ['The search bar appears on every screen.', 't', 'The search bar card is testable. It has no number, but each screen gives a clear yes or no.'],
+        ['A new user can sign up in under 1 minute.', 't', 'The sign up card is testable: time a new user with a stopwatch.'],
+        ['Every button is at least 40 px tall.', 't', 'The button card is testable: measure each button.'],
+        ['The app feels friendly.', 'v', 'The friendly card is too vague. Friendly to who? People will disagree.'],
+        ['The menu is simple.', 'v', 'The simple menu card is too vague. Simple is an opinion.'],
+        ['Most people will like the logo.', 'v', 'The logo card is too vague. You can\u2019t check what people will like with a yes or no.'],
+        ['Pages load fast enough.', 'v', 'The fast enough card is too vague. How fast is fast enough?']],
+      msg: 'If you can answer it with a clear yes or no, it\u2019s testable. A number helps, but isn\u2019t always needed.' },
+
+    { id: 'story-to-criterion', kind: 'mcstory', layout: 'g2', ping: true, title: 'From story to criterion', sc: 'Story to criterion',
+      prompt: 'Which design criterion comes from the what in this user story?',
+      story: { who: 'netball player', what: 'to see my training times', why: 'I&nbsp;never miss a session' }, av: [PK, '#fff'],
+      opts: [
+        { t: 'Training times show on the home screen, without scrolling.', hint: '' },
+        { t: 'Training times are easy to find in the app.', hint: 'Easy for who? How would you check it? Make it a clear yes or no.' },
+        { t: 'As a player, I want training times on the home screen.', hint: 'That\u2019s still a user story. A criterion is a rule you check, not something a user wants.' },
+        { t: 'The app has a really nice training calendar.', hint: '\u201cNice\u201d is an opinion. Which option could you check with a yes or no?' }],
+      answer: 0, msg: 'It turns the what into something checkable. On the home screen? Without scrolling? Yes or no.' },
+
+    { id: 'check-the-design', kind: 'yesno', title: 'Check the design', sc: 'Test it',
+      prompt: 'Test this cinema app design against each criterion. Choose yes or no.',
+      rows: [
+        ['Every film shows a price.', false, 'Look closely at each film card. Does every one show a price?'],
+        ['Body text is at least 16 px.', true, 'Check the label beside the phone. How big is the body text?'],
+        ['The screen uses only 3 colours.', false, 'Count the colours: navy, pink, white. Is there another one?'],
+        ['Every film has a Book button.', true, 'Check each film card for a Book button.']],
+      msg: 'Two criteria failed. Add the missing price and swap the green buttons for a brand colour.' },
+
+    { id: 'design-steps', kind: 'order', title: 'Put it in order', sc: 'Process',
+      prompt: 'Put the design steps in order. Drag each card into place.',
+      ends: ['First', 'Last'],
+      rows: [['Write a user story', 'Who, what, why'], ['Turn its what into a design criterion', 'Yes or no'], ['Design the screens', 'Mockup'], ['Test the design against every criterion', 'All yes?']],
+      posHints: ['Everything starts with what the user needs. Which step captures that?', 'Criteria come from the user story, before any designing starts.',
+                 'You need a design before you can test it.', 'Testing comes last, once the design is finished.'],
+      msg: 'Stories lead to criteria, criteria guide the design, and testing checks every one.' }
+];
+const TOTAL = QS.length;
+const CHIP = { mcside: 'Multiple choice', mcstory: 'Multiple choice', watchtaps: 'Watch and choose', sort: 'Drag and drop', tap: 'Tap to select', match: 'Match', deck: 'Card sort', yesno: 'Yes or no', order: 'Put in order' };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ========================== Buckles (localStorage) ======================= */
+const PAGE_ID = 'design-criteria-cfu';
+QS.forEach(q => { q.buckles = 1; });
+const Buckles = {
+    key: 'buckles-shared',
+    posKey: 'pos-' + PAGE_ID,
+    ns(id) { return PAGE_ID + ':' + id; },
+    load() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { return {}; } },
+    save(d) { try { localStorage.setItem(this.key, JSON.stringify(d)); } catch (e) {} },
+    isDone(id) { return !!this.load()[this.ns(id)]; },
+    award(id, n) { const d = this.load(); const k = this.ns(id); if (!d[k]) { d[k] = n; this.save(d); } },
+    total() { return Object.values(this.load()).reduce((a, b) => a + (Number(b) || 0), 0); },
+    setPos(i) { try { localStorage.setItem(this.posKey, String(i)); } catch (e) {} },
+    getPos() { try { const v = parseInt(localStorage.getItem(this.posKey), 10); return isNaN(v) ? 0 : v; } catch (e) { return 0; } }
+};
+function refreshCount() { $('#buckleCount').textContent = Buckles.total(); }
+function celebrate(n) {
+    const a = $('#award');
+    $('#awardText').textContent = '+' + n + ' Buckle' + (n > 1 ? 's' : '') + '!';
+    a.classList.remove('hide'); a.classList.add('show');
+    burstConfetti();
+    setTimeout(() => { a.classList.remove('show'); a.classList.add('hide'); setTimeout(() => a.classList.remove('hide'), 360); }, 1100);
+}
+function burstConfetti() {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'confetti-canvas';
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d'), dpr = window.devicePixelRatio || 1;
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+    const colors = ['#ea008a', '#1b1f45', '#f7a8d4', '#c3c6d0'], cx = innerWidth / 2, cy = innerHeight / 2, parts = [];
+    for (let i = 0; i < 150; i++) {
+        const angle = Math.random() * Math.PI * 2, speed = 4 + Math.random() * 10;
+        parts.push({ x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 4, size: 5 + Math.random() * 7,
+            color: colors[Math.floor(Math.random() * colors.length)], rot: Math.random() * Math.PI, vrot: (Math.random() - .5) * .3, life: 0 });
+    }
+    const gravity = 0.22, drag = 0.992; let frame = 0;
+    (function tick() {
+        frame++;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        parts.forEach(p => {
+            p.vx *= drag; p.vy = p.vy * drag + gravity; p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.life++;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.max(0, 1 - p.life / 95);
+            ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
+        });
+        if (frame < 95) requestAnimationFrame(tick); else canvas.remove();
+    })();
+}
+
+/* ---------- flow ---------- */
+let qi = 0, firstTry = [], tries = 0, mode = 'check', cur = null;
+function render() {
+    runId++;
+    content.innerHTML = ''; tries = 0; mode = 'check';
+    const q = QS[qi];
+    counter.innerHTML = `Question <b>${qi + 1}</b> / ${TOTAL}`;
+    Buckles.setPos(qi);
+    progress.style.width = (qi / TOTAL * 100) + '%';
+    const wrap = el('div', 'q');
+    wrap.appendChild(el('div', 'qhead', `<div class="qtitle">${q.title}</div><div class="tchip">${CHIP[q.kind]}</div><div class="sctag">${q.sc}</div>`));
+    wrap.appendChild(el('div', 'prompt', q.prompt));
+    const body = el('div', 'body'); wrap.appendChild(body); content.appendChild(wrap);
+    cur = KINDS[q.kind](q, body);
+    say(Buckles.isDone(q.id) ? `${cur.instr} You\u2019ve already earned this buckle.` : cur.instr);
+    btn.hidden = false; btn.textContent = 'Check';
+    refresh();
+}
+function refresh() { if (mode === 'check') btn.disabled = !cur.ready(); }
+function check() {
+    tries++;
+    const r = cur.check();
+    if (r.ok) {
+        const q = QS[qi], myRun = runId;
+        if (tries === 1) firstTry[qi] = true;
+        if (!Buckles.isDone(q.id)) { Buckles.award(q.id, q.buckles); refreshCount(); celebrate(q.buckles); }
+        say(`<b>Correct.</b> ${q.msg}`);
+        mode = 'next'; btn.disabled = true; btn.textContent = qi === TOTAL - 1 ? 'Finish' : 'Next';
+        Promise.resolve(cur.done ? cur.done() : null).then(() => {
+            if (myRun !== runId) return;
+            btn.disabled = false;
+            btn.classList.remove('pop-in'); void btn.offsetWidth; btn.classList.add('pop-in');
+        });
+    } else {
+        say(`<b class="no">Not quite.</b> ${r.hint}`);
+        refresh();
+    }
+}
+btn.onclick = () => {
+    if (btn.disabled) return;
+    if (mode === 'check') check();
+    else if (qi === TOTAL - 1) finish();
+    else { qi++; render(); }
+};
+function finish() {
+    runId++;
+    content.innerHTML = '';
+    btn.hidden = true;
+    counter.innerHTML = '<b>Complete</b>';
+    progress.style.width = '100%';
+    Buckles.setPos(TOTAL);
+    const n = firstTry.filter(Boolean).length, earned = QS.filter(q => Buckles.isDone(q.id)).length;
+    say('Take a screenshot of this screen and paste it into Stile as evidence of your work.');
+    const c = el('div', 'center');
+    const dots = QS.map((_, i) => `<span class="${firstTry[i] ? 'y' : ''}">${i + 1}</span>`).join('');
+    const card = el('div', 'scorecard pop-in', `<img src="buckle.svg" alt="" class="done-buckle" onerror="this.style.display='none'"><div class="big">${earned} / ${TOTAL}</div><div class="dlbl">Buckles earned</div>
+        <div class="dlbl sub">Correct on the first try: ${n} / ${TOTAL}</div><div class="dots">${dots}</div>`);
+    const again = el('button', 'again', 'Start again');
+    again.onclick = () => { qi = 0; firstTry = []; Buckles.setPos(0); render(); };
+    c.append(card, again); content.appendChild(c);
+}
+
+/* ---------- multiple choice core ---------- */
+function mcCore(els, q, extra = {}) {
+    let sel = null;
+    els.forEach((b, i) => b.onclick = () => {
+        if (mode !== 'check' || b.classList.contains('wrong')) return;
+        els.forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = i; refresh();
+    });
+    return {
+        instr: extra.instr || 'Choose an answer, then press <b>Check</b>.',
+        ready: () => sel !== null,
+        check() {
+            const b = els[sel];
+            b.classList.remove('sel');
+            if (sel === q.answer) { b.classList.add('right'); els.forEach(x => x.disabled = true); return { ok: true }; }
+            b.classList.add('wrong'); b.disabled = true;
+            const h = q.opts[sel].hint; sel = null; return { ok: false, hint: h };
+        },
+        done: extra.done
+    };
+}
+const L = 'ABCD';
+function optButtons(q, g) { return q.opts.map((o, i) => { const b = el('button', 'opt', `<span class="l">${L[i]}</span><span>${o.t}</span>`); g.appendChild(b); return b; }); }
+
+const KINDS = {
+    mcside(q, body) {
+        const side = el('div', 'scene', q.scene === 'sports' ? sportsScene() : testersScene());
+        const col = el('div', 'col'); col.style.flex = '1';
+        const g = el('div', 'opts'); const els = optButtons(q, g);
+        col.appendChild(g); body.append(side, col);
+        let done;
+        if (q.scene === 'sports') done = async () => {
+            const b = side.querySelector('.okb');
+            await play(420, k => { const s = .4 + .6 * easeOut(k); b.setAttribute('opacity', k); b.setAttribute('transform', `translate(193 71) scale(${s.toFixed(3)}) translate(-193 -71)`); });
+        };
+        if (q.scene === 'testers') done = async () => {
+            const st = side.querySelector('.stamp');
+            await play(380, k => { const s = 1.6 - .6 * easeOut(k); st.setAttribute('opacity', k); st.setAttribute('transform', `translate(125 200) scale(${s.toFixed(3)}) translate(-125 -200)`); });
+        };
+        return mcCore(els, q, { done });
+    },
+    mcstory(q, body) {
+        body.classList.add('stack');
+        const card = q.crit ? critCard(q.crit, true) : storyCard(q.story, q.av);
+        body.appendChild(card);
+        const g = el('div', 'opts ' + (q.layout === 'g4' ? 'g4' : 'g2 mid'));
+        const els = optButtons(q, g); body.appendChild(g);
+        let done;
+        if (q.crit) done = () => card.makeTestable(q.opts[q.answer].t);
+        else if (q.ping) done = async () => {
+            const w = card.querySelector('.what');
+            w.classList.remove('ping'); void w.offsetWidth; w.classList.add('ping');
+            await wait(900);
+        };
+        return mcCore(els, q, { done });
+    },
+    watchtaps(q, body) {
+        const sc = el('div', 'scene');
+        const d = el('div', 'tsc'); sc.appendChild(d);
+        const col = el('div', 'col'); col.style.flex = '1';
+        const g = el('div', 'opts'); const els = optButtons(q, g); col.appendChild(g);
+        body.append(sc, col);
+        tapsScene(d).loop();
+        return mcCore(els, q, { instr: 'Watch the test, choose an answer, then press <b>Check</b>.' });
+    },
+    sort(q, body) {
+        const wrap = el('div', 'sort' + (q.small ? ' small' : ''));
+        const mk = (cls, h, sub) => { const b = el('div', 'bin ' + cls, `<h3>${h}</h3><div class="sub">${sub}</div><div class="area"></div>`); b.tabIndex = 0; return b; };
+        const b0 = mk('', q.bins[0][0], q.bins[0][1]), b1 = mk('pk', q.bins[1][0], q.bins[1][1]);
+        const pool = el('div', 'pool');
+        wrap.append(b0, pool, b1); body.appendChild(wrap);
+        const zPool = { el: pool, box: pool, cap: Infinity, pool: true };
+        const zones = [{ el: b0, box: b0.querySelector('.area'), cap: Infinity, key: q.bins[0][2] }, { el: b1, box: b1.querySelector('.area'), cap: Infinity, key: q.bins[1][2] }];
+        const D = dnd(zPool, zones, () => refresh());
+        shuffle(q.items).forEach(([t, k, h]) => { const tl = D.tile(t); tl.k = k; tl.h = h; pool.appendChild(tl); });
+        return {
+            instr: 'Drag each tile into a group (or tap a tile, then a group), then press <b>Check</b>.',
+            ready: () => !pool.querySelector('.tile'),
+            check: () => sortCheck(zones, 'tiles')
+        };
+    },
+    deck(q, body) {
+        const wrap = el('div', 'sort deckmode');
+        const mk = (cls, h, sub) => { const b = el('div', 'bin ' + cls, `<h3>${h}</h3><div class="sub">${sub}</div><div class="area"></div>`); b.tabIndex = 0; return b; };
+        const b0 = mk('', q.bins[0][0], q.bins[0][1]), b1 = mk('pk', q.bins[1][0], q.bins[1][1]);
+        const dw = el('div', 'deckw'), deck = el('div', 'deck'), dc = el('div', 'dlbl dcount');
+        dw.append(deck, dc); wrap.append(b0, dw, b1); body.appendChild(wrap);
+        const zPool = { el: dw, box: deck, cap: Infinity, pool: true };
+        const zones = [{ el: b0, box: b0.querySelector('.area'), cap: Infinity, key: q.bins[0][2] }, { el: b1, box: b1.querySelector('.area'), cap: Infinity, key: q.bins[1][2] }];
+        const upd = () => {
+            const ts = [...deck.querySelectorAll('.tile')];
+            ts.forEach((t, i) => t.tabIndex = i === ts.length - 1 ? 0 : -1);
+            dc.textContent = ts.length ? `${ts.length} card${ts.length > 1 ? 's' : ''} left` : 'All sorted';
+        };
+        const D = dnd(zPool, zones, () => { upd(); refresh(); });
+        shuffle(q.items).forEach(([t, k, h]) => { const tl = D.tile(t); tl.classList.add('card'); tl.title = t; tl.k = k; tl.h = h; deck.appendChild(tl); });
+        upd();
+        return {
+            instr: 'Drag the top card into a group. Tap a sorted card to send it back.',
+            ready: () => !deck.querySelector('.tile'),
+            check: () => sortCheck(zones, 'cards')
+        };
+    },
+    tap(q, body) {
+        const w = el('div', 'tapw' + (q.rows ? ' rows' : ''));
+        const tps = [], icons = [];
+        let line;
+        const newLine = () => {
+            if (!q.rows) { line = w; return; }
+            const r = el('div', 'trow', ICQ()); line = el('div'); r.appendChild(line); w.appendChild(r); icons.push(r);
+        };
+        newLine();
+        q.tokens.forEach(([t, tap, kind, hint, repl]) => {
+            if (t === '\n') { newLine(); return; }
+            if (tap) { const b = el('button', 'tk tp', t); b.kind = kind; b.hint = hint || q.wHint; b.repl = repl; line.appendChild(b); tps.push(b); }
+            else line.appendChild(el('span', 'tk fx' + (kind === 'np' ? ' np' : ''), t));
+        });
+        body.appendChild(w);
+        tps.forEach(b => b.onclick = () => {
+            if (mode !== 'check') return;
+            b.classList.remove('wrong'); b.classList.toggle('sel'); refresh();
+        });
+        return {
+            instr: 'Tap a phrase to select it, tap again to unselect, then press <b>Check</b>.',
+            ready: () => tps.some(b => b.classList.contains('sel')),
+            check() {
+                const bad = tps.filter(b => b.classList.contains('sel') && b.kind !== 'c');
+                if (bad.length) {
+                    bad.forEach(b => { b.classList.remove('sel'); void b.offsetWidth; b.classList.add('wrong'); });
+                    return { ok: false, hint: (bad.length > 1 ? `${bad.length} of those phrases don\u2019t fit. ` : '') + bad[0].hint };
+                }
+                if (tps.some(b => b.kind === 'c' && !b.classList.contains('sel'))) return { ok: false, hint: q.missHint };
+                tps.forEach(b => { b.disabled = true; b.classList.remove('wrong'); if (b.kind === 'c') { b.classList.remove('sel'); b.classList.add('right'); } });
+                return { ok: true };
+            },
+            async done() {
+                const cs = tps.filter(b => b.kind === 'c');
+                if (q.done === 'parts') {
+                    tps.filter(b => b.kind !== 'c').forEach(b => b.classList.add('right'));
+                    for (let i = 0; i < cs.length; i++) {
+                        await wait(260);
+                        cs[i].classList.add('goal');
+                        if (icons[i]) icons[i].querySelector('.cic').outerHTML = ICV();
+                    }
+                    await wait(400);
+                    return;
+                }
+                cs.forEach(b => { b.style.maxWidth = b.offsetWidth + 'px'; });
+                await wait(150);
+                cs.forEach(b => b.classList.add('strike'));
+                await wait(700);
+                for (const b of cs) {
+                    b.classList.remove('strike', 'right'); b.style.maxWidth = 'none'; b.classList.add('goal');
+                    b.innerHTML = '<span></span>';
+                    await typeText(b.firstChild, b.repl, 40);
+                }
+                await wait(200);
+            }
+        };
+    },
+    match(q, body) {
+        const wrap = el('div', 'mtw'), rowsEl = el('div', 'mrows');
+        const slots = q.rows.map(([v], i) => {
+            const r = el('div', 'mrow'); r.appendChild(critCard(v, true, true));
+            r.insertAdjacentHTML('beforeend', ARR);
+            const s = el('div', 'mslot'); s.tabIndex = 0; s.setAttribute('aria-label', 'Rewrite gap ' + (i + 1));
+            r.appendChild(s); rowsEl.appendChild(r); return s;
+        });
+        const pool = el('div', 'pool mpool');
+        wrap.append(rowsEl, pool); body.appendChild(wrap);
+        const zones = slots.map((s, i) => ({ el: s, box: s, cap: 1, i, onPut: () => s.classList.add('filled'), onTake: () => s.classList.remove('filled') }));
+        const D = dnd({ el: pool, box: pool, cap: Infinity, pool: true }, zones, () => refresh());
+        const tiles = [...q.rows.map(([, a], i) => [a, i]), ...q.extra.map(t => [t, -1])];
+        shuffle(tiles).forEach(([t, i]) => { const tl = D.tile(t); tl.ri = i; pool.appendChild(tl); });
+        return {
+            instr: 'Drag a rewrite into each gap (or tap a tile, then a gap), then press <b>Check</b>.',
+            ready: () => zones.every(z => z.box.querySelector('.tile')),
+            check() {
+                let hint = null, bad = 0;
+                zones.forEach(z => {
+                    const t = z.box.querySelector('.tile');
+                    t.classList.remove('wrong'); void t.offsetWidth;
+                    if (t.ri === z.i) { t.classList.add('right'); z.locked = true; }
+                    else { bad++; t.classList.add('wrong'); if (!hint) hint = t.ri === -1 ? q.distHint : q.rowHint; }
+                });
+                return bad ? { ok: false, hint: (bad > 1 ? `${bad} tiles need changing. ` : '') + hint } : { ok: true };
+            },
+            async done() {
+                const cards = [...rowsEl.querySelectorAll('.ccard')];
+                for (const c of cards) { await wait(220); c.classList.remove('vague'); c.querySelector('.cic').outerHTML = ICV(); }
+                await wait(300);
+            }
+        };
+    },
+    yesno(q, body) {
+        const w = el('div', 'ynw');
+        const sc = el('div', 'scene', cinemaScene());
+        const list = el('div', 'ynlist');
+        list.appendChild(el('div', 'ynh', '<span class="dlbl">Design criteria</span><span class="dlbl">Does it pass?</span>'));
+        const rows = q.rows.map(([t, ans, hint]) => {
+            const r = el('div', 'ynrow', `<span class="t">${t}</span>`);
+            const y = el('button', 'yn', 'Yes'), n = el('button', 'yn', 'No');
+            r.append(y, n); r.ans = ans; r.hint = hint; r.val = null; r.btns = [y, n];
+            [[y, true], [n, false]].forEach(([b, v]) => b.onclick = () => {
+                if (mode !== 'check' || r.locked) return;
+                r.classList.remove('wrong'); r.val = v; y.classList.toggle('sel', v); n.classList.toggle('sel', !v); refresh();
+            });
+            list.appendChild(r); return r;
+        });
+        w.append(sc, list); body.appendChild(w);
+        return {
+            instr: 'Choose yes or no for every criterion, then press <b>Check</b>.',
+            ready: () => rows.every(r => r.val !== null),
+            check() {
+                const wrong = [];
+                rows.forEach(r => {
+                    if (r.locked) return;
+                    r.classList.remove('wrong'); void r.offsetWidth;
+                    if (r.val === r.ans) { r.locked = true; r.classList.add('right'); r.btns.forEach(b => b.disabled = true); }
+                    else { wrong.push(r); r.classList.add('wrong'); r.val = null; r.btns.forEach(b => b.classList.remove('sel')); }
+                });
+                return wrong.length ? { ok: false, hint: (wrong.length > 1 ? `${wrong.length} answers need changing. ` : '') + wrong[0].hint } : { ok: true };
+            }
+        };
+    },
+    order(q, body) {
+        const wrap = el('div', 'ordw');
+        const spine = el('div', 'ospine', `<div class="dlbl">${q.ends[0]}</div><div class="bar"></div><div class="dlbl pk">${q.ends[1]}</div>`);
+        const ol = el('div', 'olist');
+        const grip = '<svg class="grip" viewBox="0 0 22 30"><circle cx="6" cy="6" r="3"/><circle cx="16" cy="6" r="3"/><circle cx="6" cy="15" r="3"/><circle cx="16" cy="15" r="3"/><circle cx="6" cy="24" r="3"/><circle cx="16" cy="24" r="3"/></svg>';
+        const rows = q.rows.map(([t, tag], i) => { const r = el('div', 'orow', `${grip}<span class="otx">${t}</span>${tag ? `<span class="otag">${tag}</span>` : ''}`); r.idx = i; r.tabIndex = 0; r.setAttribute('role', 'button'); return r; });
+        let order = shuffle(rows.map((_, i) => i));
+        while (order.every((v, i) => v === i) || order[0] === 0 && order[3] === 3) order = shuffle(order);
+        order.forEach(i => ol.appendChild(rows[i]));
+        wrap.append(spine, ol); body.appendChild(wrap);
+        let moved = false, locked = false;
+        const GAP = 12;
+        const settle = () => { rows.forEach(r => r.classList.remove('wrong')); moved = true; refresh(); };
+        const moveRow = (r, ni) => {
+            const list = [...ol.children], i0 = list.indexOf(r);
+            if (ni === i0) return;
+            const firstTop = new Map(list.map(o => [o, o.getBoundingClientRect().top]));
+            ol.removeChild(r); ol.insertBefore(r, ol.children[ni] || null);
+            ol.classList.add('notr');
+            list.forEach(o => { const d = (firstTop.get(o) - o.getBoundingClientRect().top) / scaleK; o.style.transform = d ? `translateY(${d}px)` : ''; });
+            void ol.offsetWidth; ol.classList.remove('notr');
+            list.forEach(o => o.style.transform = '');
+            settle();
+        };
+        rows.forEach(r => {
+            r.addEventListener('pointerdown', e => {
+                if (mode !== 'check' || locked || e.button > 0) return;
+                e.preventDefault(); r.setPointerCapture(e.pointerId);
+                const list = [...ol.children], i0 = list.indexOf(r), pitch = r.offsetHeight + GAP, sy = e.clientY;
+                let ni = i0, dragging = false;
+                const move = ev => {
+                    const dy = (ev.clientY - sy) / scaleK;
+                    if (!dragging && Math.abs(dy) > 5) { dragging = true; r.classList.add('drag'); }
+                    if (!dragging) return;
+                    r.style.transform = `translateY(${dy}px)`;
+                    ni = Math.max(0, Math.min(list.length - 1, Math.round(i0 + dy / pitch)));
+                    list.forEach((o, j) => { if (o === r) return; let s = 0; if (i0 < ni && j > i0 && j <= ni) s = -pitch; if (i0 > ni && j < i0 && j >= ni) s = pitch; o.style.transform = s ? `translateY(${s}px)` : ''; });
+                };
+                const up = () => {
+                    r.removeEventListener('pointermove', move); r.removeEventListener('pointerup', up); r.removeEventListener('pointercancel', up);
+                    if (!dragging) return;
+                    const before = r.getBoundingClientRect().top;
+                    r.classList.remove('drag');
+                    ol.classList.add('notr');
+                    list.forEach(o => o.style.transform = '');
+                    ol.removeChild(r); ol.insertBefore(r, ol.children[ni] || null);
+                    const d = (before - r.getBoundingClientRect().top) / scaleK;
+                    r.style.transform = `translateY(${d}px)`;
+                    void ol.offsetWidth; ol.classList.remove('notr');
+                    r.style.transform = '';
+                    if (ni !== i0) settle();
+                };
+                r.addEventListener('pointermove', move); r.addEventListener('pointerup', up); r.addEventListener('pointercancel', up);
+            });
+            r.addEventListener('keydown', e => {
+                if (mode !== 'check' || locked) return;
+                const i = [...ol.children].indexOf(r);
+                if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); moveRow(r, i - 1); r.focus(); }
+                if (e.key === 'ArrowDown' && i < rows.length - 1) { e.preventDefault(); moveRow(r, i + 1); r.focus(); }
+            });
+        });
+        return {
+            instr: 'Drag the cards into order, then press <b>Check</b>.',
+            ready: () => moved,
+            check() {
+                const now = [...ol.children];
+                now.forEach(r => r.classList.remove('wrong'));
+                if (now.every((r, i) => r.idx === i)) { locked = true; now.forEach(r => r.classList.add('right')); return { ok: true }; }
+                void ol.offsetWidth;
+                now.forEach((r, i) => { if (r.idx !== i) r.classList.add('wrong'); });
+                return { ok: false, hint: q.posHints[now.findIndex((r, i) => r.idx !== i)] };
+            },
+            async done() {
+                for (const r of [...ol.children]) { const t = r.querySelector('.otag'); if (t) { await wait(360); t.classList.add('on'); } }
+                await wait(300);
+            }
+        };
+    }
+};
+function sortCheck(zones, noun) {
+    let wrong = [];
+    zones.forEach(z => z.box.querySelectorAll('.tile').forEach(t => {
+        t.classList.remove('wrong'); void t.offsetWidth;
+        if (t.k === z.key) t.classList.add('right'); else { t.classList.add('wrong'); wrong.push(t.h); }
+    }));
+    return wrong.length ? { ok: false, hint: (wrong.length > 1 ? `${wrong.length} ${noun} need moving. ` : '') + wrong[0] } : { ok: true };
+}
+
+/* ---------- count the taps (animated booking test) ---------- */
+function tapsScene(root) {
+    const STEPS = [
+        ['CourtTime', ['Book a court', 'My bookings', 'Find a club'], 0],
+        ['Pick a day', ['Friday', 'Saturday', 'Sunday'], 1],
+        ['Pick a time', ['9:00 am', '10:00 am', '11:00 am'], 1],
+        ['Pick a court', ['Court 1', 'Court 2', 'Court 3'], 1],
+        ['Check details', ['Sat, 10:00 am, Court 2', 'Confirm booking'], 1, 0]
+    ];
+    root.innerHTML = `<div class="tleft"></div>
+        <svg class="phone" viewBox="0 0 330 374" width="330" height="374">
+            <rect x="40" y="14" width="252" height="346" rx="30" fill="#fff" stroke="${NV}" stroke-width="4"/>
+            <rect x="141" y="25" width="50" height="6" rx="3" fill="${NV}"/>
+            <rect x="56" y="40" width="220" height="36" rx="7" fill="${NV}"/>
+            <text class="stt" x="166" y="64" text-anchor="middle" fill="#fff" style="font-size:16px;font-weight:700"></text>
+            <g class="scr"></g>
+        </svg>`;
+    const left = root.querySelector('.tleft');
+    left.appendChild(critCard('A court can be booked in 4 taps or fewer.', false, true));
+    left.insertAdjacentHTML('beforeend', `<div><div class="dlbl">Taps used</div><div class="tcount"><span class="n">0</span></div>
+        <div class="tdots"><i></i><i></i><i></i><i></i><span class="lim"></span><i class="x"></i><i class="x"></i></div></div>`);
+    const svg = root.querySelector("svg.phone"), scr = svg.querySelector('.scr'), stt = svg.querySelector('.stt');
+    const nEl = left.querySelector('.n'), dots = [...left.querySelectorAll('.tdots i')];
+    const tap = tapper(svg);
+    const rowY = i => 100 + i * 64;
+    function drawScreen(s) {
+        const [title, items, target, info] = s;
+        stt.textContent = title;
+        scr.innerHTML = items.map((t, i) => {
+            const y = rowY(i), isInfo = info === i;
+            return `<g class="row"><rect x="62" y="${y}" width="208" height="50" rx="10" fill="${isInfo ? LT : '#fff'}" stroke="${isInfo ? 'none' : NV}" stroke-width="2.5"/>
+                <text x="166" y="${y + 31}" text-anchor="middle" fill="${NV}" style="font-size:${isInfo ? 15 : 18}px;font-weight:${isInfo ? 600 : 700}">${t}</text></g>`;
+        }).join('');
+    }
+    function booked() {
+        stt.textContent = 'CourtTime';
+        scr.innerHTML = `<circle cx="166" cy="190" r="46" fill="${PK}"/><path d="M144 190l15 15 29-31" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="166" y="276" text-anchor="middle" fill="${NV}" style="font-size:26px;font-weight:800">Booked!</text>`;
+    }
+    const card = left.querySelector('.ccard');
+    let failed = false;
+    function setCount(n) {
+        nEl.textContent = n; nEl.classList.toggle('over', n > 4);
+        if ((n > 4) !== failed) { failed = n > 4; card.querySelector('.cic').outerHTML = failed ? ICX() : ICV(); card.classList.toggle('vague', failed); }
+        dots.forEach((d, i) => d.classList.toggle('f', i < n));
+    }
+    return {
+        async loop() {
+            const id = runId;
+            while (id === runId) {
+                setCount(0); scr.setAttribute('opacity', 1);
+                drawScreen(STEPS[0]);
+                await wait(900);
+                for (let i = 0; i < STEPS.length; i++) {
+                    const t = STEPS[i][2];
+                    await tap(166, rowY(t) + 25);
+                    const r = scr.querySelectorAll('.row rect')[t]; r.setAttribute('fill', PL); r.setAttribute('stroke', PK);
+                    setCount(i + 1);
+                    await wait(350);
+                    await play(200, k => scr.setAttribute('opacity', 1 - k));
+                    if (i < STEPS.length - 1) drawScreen(STEPS[i + 1]); else booked();
+                    await play(220, k => scr.setAttribute('opacity', k));
+                    await wait(i < STEPS.length - 1 ? 450 : 2600);
+                }
+            }
+        }
+    };
+}
+
+/* ---------- drag and drop (drag, or tap a tile then tap a target) ---------- */
+function dnd(pool, zones, onChange) {
+    let sel = null;
+    const all = () => [pool, ...zones];
+    const zoneOf = t => all().find(z => z.box.contains(t));
+    const armAll = on => zones.forEach(z => z.el.classList.toggle('armed', on && !z.locked));
+    const deselect = () => { if (sel) sel.classList.remove('sel'); sel = null; armAll(false); };
+    function moveTo(t, z) {
+        const from = zoneOf(t);
+        t.style.transform = ''; t.classList.remove('wrong');
+        z.box.appendChild(t);
+        if (from && from !== z && from.onTake) from.onTake(t);
+        if (z.onPut) z.onPut(t);
+        deselect(); onChange();
+    }
+    function put(t, z) {
+        const from = zoneOf(t);
+        if (z.locked || from === z) { t.style.transform = ''; return; }
+        if (z.cap === 1) {
+            const ex = z.box.querySelector('.tile');
+            if (ex) { if (ex.classList.contains('right')) { t.style.transform = ''; return; } moveTo(ex, pool); }
+        }
+        moveTo(t, z);
+    }
+    const hit = (x, y) => all().find(z => { const r = z.el.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+    all().forEach(z => {
+        const act = () => { if (sel && !z.locked) put(sel, z); };
+        z.el.addEventListener('click', act);
+        z.el.addEventListener('keydown', e => { if (e.target === z.el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(); } });
+    });
+    function tile(text) {
+        const t = el('span', 'tile', text);
+        t.tabIndex = 0; t.setAttribute('role', 'button');
+        const tap = () => {
+            if (t.classList.contains('right') || mode !== 'check') return;
+            t.style.transform = '';
+            const z = zoneOf(t);
+            if (z !== pool) { put(t, pool); return; }
+            if (sel === t) { deselect(); return; }
+            deselect(); sel = t; t.classList.add('sel'); armAll(true);
+        };
+        t.addEventListener('click', e => e.stopPropagation());
+        t.addEventListener('pointerdown', e => {
+            if (t.classList.contains('right') || e.button > 0 || mode !== 'check') return;
+            e.preventDefault(); e.stopPropagation(); t.setPointerCapture(e.pointerId);
+            const sx = e.clientX, sy = e.clientY; let moved = false;
+            const move = ev => {
+                const dx = ev.clientX - sx, dy = ev.clientY - sy;
+                if (!moved && Math.hypot(dx, dy) > 6) { moved = true; t.classList.add('drag'); }
+                if (!moved) return;
+                t.style.transform = `translate(${dx / scaleK}px, ${dy / scaleK}px)`;
+                const h = hit(ev.clientX, ev.clientY);
+                all().forEach(z => z.el.classList.toggle('hover', z === h));
+            };
+            const up = ev => {
+                t.removeEventListener('pointermove', move); t.removeEventListener('pointerup', up); t.removeEventListener('pointercancel', up);
+                t.classList.remove('drag'); all().forEach(z => z.el.classList.remove('hover'));
+                if (!moved) { tap(); return; }
+                const h = hit(ev.clientX, ev.clientY);
+                if (h) put(t, h); else t.style.transform = '';
+            };
+            t.addEventListener('pointermove', move); t.addEventListener('pointerup', up); t.addEventListener('pointercancel', up);
+        });
+        t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); tap(); } });
+        return t;
+    }
+    return { tile };
+}
+
+/* ---------- scale to window ---------- */
+function fit() {
+    const st = $('#stage');
+    scaleK = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    st.style.transform = `scale(${scaleK})`;
+    st.style.margin = `${(720 * scaleK - 720) / 2}px ${(1280 * scaleK - 1280) / 2}px`;
+}
+window.addEventListener('resize', fit);
+window.addEventListener('storage', e => { if (e.key === 'buckles-shared') refreshCount(); });
+fit(); refreshCount();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+    fit(); refreshCount();
+    const pos = Buckles.getPos();
+    if (pos >= TOTAL) { qi = TOTAL - 1; finish(); } else { qi = Math.max(0, pos); render(); }
+});
+</script>
+</body>
+</html>
